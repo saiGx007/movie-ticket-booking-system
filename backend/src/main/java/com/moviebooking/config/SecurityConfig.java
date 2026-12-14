@@ -66,7 +66,10 @@ public class SecurityConfig {
         return http.csrf(csrf -> csrf.disable())
                 .cors(c -> c.configurationSource(request -> cors))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(a -> a.requestMatchers("/api/auth/signup", "/api/auth/login",
+                .authorizeHttpRequests(a -> a
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/cities", "/api/movies",
+                                "/api/shows", "/api/shows/*/seats").permitAll()
+                        .requestMatchers("/api/auth/signup", "/api/auth/login",
                                 "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/error").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(unauthorized))

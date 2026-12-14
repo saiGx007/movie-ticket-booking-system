@@ -1,4 +1,4 @@
-# Movie Booking authentication
+# Movie Booking authentication and discovery
 
 Use Java 17 with java.exe on PATH and Docker Desktop running Linux containers. Start in Windows PowerShell. Check that java -version reports 17. No global Maven installation is needed.
 
@@ -32,7 +32,7 @@ Run `.\mvnw.cmd clean verify` in backend/. Testcontainers starts disposable Post
 
 ## Try Swagger
 
-Open [Swagger UI](http://localhost:8080/swagger-ui.html). The [OpenAPI endpoint](http://localhost:8080/v3/api-docs) uses the shared contract filtered to authentication paths. Expand an operation, select **Try it out**, then **Execute**.
+Open [Swagger UI](http://localhost:8080/swagger-ui.html). The [OpenAPI endpoint](http://localhost:8080/v3/api-docs) uses the shared contract filtered to the three authentication and four discovery paths. Expand an operation, select **Try it out**, then **Execute**.
 
 ### POST /api/auth/signup
 
@@ -75,6 +75,27 @@ Choose **Authorize**, paste the actual accessToken value without the Bearer pref
 ```json
 {"code":"TOKEN_EXPIRED","message":"Sign in again."}
 ```
+
+## Public discovery
+
+Flyway V2 creates the discovery tables. V3 loads the catalogue, two theatres per city and three screens per theatre. Each auditorium uses 158 numbered seats across three blocks per row. On startup and every midnight in Asia/Kolkata the demo schedule adds today and the next seven days. Existing shows and seat statuses are left intact. The movie listing requires a future show. The schedule returns the entire requested local day.
+
+From PowerShell, use tomorrow in India to avoid selecting an elapsed show.
+
+```powershell
+$api = "http://localhost:8080/api"
+$day = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, "India Standard Time").AddDays(1).ToString("yyyy-MM-dd")
+Invoke-RestMethod "$api/cities"
+Invoke-RestMethod "$api/movies?cityId=C1"
+$shows = Invoke-RestMethod "$api/shows?movieId=M1&cityId=C1&date=$day"
+$shows
+$demo = $shows | Where-Object { $_.theatreId -eq "aur-lp" -and $_.screen -eq "Screen 1" -and $_.startsAt -like "*T20:30*" }
+$map = Invoke-RestMethod "$api/shows/$($demo.showId)/seats"
+$map.seats.Count
+$map.seats | Where-Object { $_.seatId -in "F9","F10" }
+```
+
+The Mumbai Aurora Cinemas Screen 1 show at 20:30 starts with F9 and F10 available. Use the returned showId. Seat labels such as F9 are scoped to the screen, and availability is stored separately per show. The current endpoints only read availability. They do not reserve seats.
 
 ## Optional application image
 

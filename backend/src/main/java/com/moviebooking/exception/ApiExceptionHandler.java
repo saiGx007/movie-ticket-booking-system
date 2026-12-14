@@ -7,6 +7,11 @@ import org.springframework.web.context.request.WebRequest;
 
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+    @ExceptionHandler(ShowNotFoundException.class)
+    ResponseEntity<ApiError> missingShow() {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError("SHOW_NOT_FOUND", "Show not found."));
+    }
+
     @ExceptionHandler(AuthException.class)
     ResponseEntity<ApiError> auth(AuthException ex) {
         return ResponseEntity.status(ex.status).body(new ApiError(ex.code, ex.getMessage()));

@@ -62,25 +62,14 @@ button { cursor: pointer; }
 .price-breakdown dd { margin: 0; color: var(--text); font-weight: 600; }
 .price-breakdown .total { margin-top: 7px; padding-top: 16px; border-top: 1px dashed var(--line); color: var(--text); font-size: 15px; font-weight: 700; }
 .price-breakdown .total dd { font-size: 20px; }
-.payment-note { display: flex; align-items: flex-start; gap: 10px; padding: 12px; margin: 12px 0 16px; border-radius: 12px; background: rgba(35,144,95,.08); color: var(--muted); }
-.payment-note span { color: var(--green-light); }
-.payment-note p { margin: 0; font-size: 11px; line-height: 1.5; }
-.demo-payment-note { border: 1px solid rgba(155,215,178,.2); }
-.demo-payment-note strong { color: var(--text); }
-.payment-methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px 0 10px; }
-.method-option { min-height: 42px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255,255,255,.025); color: var(--muted); font-size: 12px; font-weight: 700; }
-.method-option:hover { border-color: rgba(255,255,255,.28); color: var(--text); }
-.method-option.is-selected { border-color: rgba(155,215,178,.55); background: rgba(35,144,95,.12); color: var(--green-light); }
-.demo-payment-panel { display: grid; gap: 8px; min-height: 106px; padding: 15px; border: 1px solid var(--line); border-radius: 13px; background: linear-gradient(125deg, rgba(35,144,95,.1), transparent 70%), var(--panel-soft); }
-.demo-panel-kicker { color: var(--green-light); font-size: 9px; font-weight: 800; letter-spacing: .14em; }
-.demo-upi-id { width: fit-content; color: var(--text); font-size: 16px; letter-spacing: .06em; }
-.demo-payment-panel p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
-.demo-card-panel { background: linear-gradient(120deg, rgba(35,144,95,.15), transparent 80%), var(--panel-soft); }
-.demo-card-face { display: grid; gap: 9px; width: min(250px, 100%); padding: 14px; border: 1px solid rgba(255,255,255,.13); border-radius: 12px; background: linear-gradient(125deg, #253c32, #111714 76%); }
-.demo-card-face span { color: var(--green-light); font-size: 8px; font-weight: 800; letter-spacing: .15em; }
-.demo-card-face b { color: var(--text); font-size: 13px; letter-spacing: .06em; }
-.demo-outcome-label { display: block; margin: 15px 0 6px; color: var(--muted); font-size: 11px; font-weight: 700; }
-#demo-outcome { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-soft); color: var(--text); font: inherit; font-size: 12px; }
+.demo-caption { text-align: center; color: var(--muted); font-size: 13px; }
+#payment-dialog { margin: auto; width: min(380px, 92vw); padding: 26px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); color: var(--text); text-align: center; }
+#payment-dialog::backdrop { background: #030906cc; backdrop-filter: blur(8px); }
+#payment-dialog h2 { margin: 10px 0 18px; font-size: 28px; }
+#payment-qr { display: block; margin: auto; max-width: 100%; height: auto !important; border-radius: 14px; }
+#payment-dialog p:not(.eyebrow) { margin: 14px 0 0; color: var(--muted); font-size: 13px; }
+#payment-dialog p.payment-timer { color: var(--green-light); font-size: 16px; font-variant-numeric: tabular-nums; }
+#payment-progress { width: 100%; height: 6px; margin: 12px 0 20px; accent-color: var(--green); }
 .payment-processing { display: flex; align-items: center; gap: 10px; min-height: 42px; margin: 12px 0; color: var(--green-light); font-size: 12px; }
 .processing-spinner { width: 18px; height: 18px; flex: 0 0 18px; border: 2px solid rgba(155,215,178,.25); border-top-color: var(--green-light); border-radius: 50%; animation: processing-spin .8s linear infinite; }
 .success-mark.payment-failed { border-color: rgba(239,138,110,.4); background: rgba(239,138,110,.12); }
@@ -142,8 +131,6 @@ button { cursor: pointer; }
   .film-copy h2 { font-size: 16px; }
   .film-copy p:not(.eyebrow) { font-size: 10px; }
   .checkout-card { padding: 20px 16px; }
-  .payment-methods { grid-template-columns: 1fr; }
-  .method-option { min-height: 40px; }
   .card-heading h2 { font-size: 21px; }
   .countdown-block { padding: 8px; }
   .seat-review { gap: 8px; padding: 12px; }

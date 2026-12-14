@@ -24,7 +24,7 @@ function posterUrl(value, title) {
 
 function loadingCards() {
   $('grid').setAttribute('aria-busy', 'true');
-  $('grid').innerHTML = Array.from({ length: 10 }, () => `
+  $('grid').innerHTML = Array.from({ length: 4 }, () => `
     <div class="movie-skeleton" aria-hidden="true">
       <div class="skeleton-poster"></div>
       <span></span><i></i><i></i>
@@ -88,8 +88,12 @@ async function loadMovies(city) {
   try {
     const movies = await getMovies(city.cityId);
     if (requestId !== state.requestId) return;
-    state.movies = movies.filter(movie =>
-      movie && typeof movie.movieId === 'string' && typeof movie.title === 'string');
+    // Only feature titles with actual screenings in the selected city.
+    const featured = ['M1', 'M25', 'M26', 'M27', 'M10', 'M8', 'M3'];
+    state.movies = featured
+      .map(id => movies.find(movie => movie?.movieId === id))
+      .filter(movie => typeof movie?.title === 'string')
+      .slice(0, 4);
     const validFilters = new Set(['All', ...state.movies.map(movie => movie.lang), ...state.movies.flatMap(movie => movie.genres || [])]);
     if (!validFilters.has(state.filter)) state.filter = 'All';
     render();

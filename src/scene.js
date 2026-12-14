@@ -468,4 +468,4 @@ export function renderFrame(now) {
 }
 
 export const getViewSeat = () => viewSeat;
-export { SCR, ROOM, screenCanvas, sctx, screenTex, screenLight, paintSeats, cam, setView, layoutOffset, viewStats, eyeOf };
+export { camera, SCR, ROOM, screenCanvas, sctx, screenTex, screenLight, paintSeats, cam, setView, layoutOffset, viewStats, eyeOf };

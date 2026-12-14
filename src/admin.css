@@ -1,0 +1,30 @@
+* { box-sizing: border-box }
+body { margin:0; color:#f4f7f5; background:#090c0b; font:15px/1.55 system-ui,sans-serif }
+header, .toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px }
+header { padding:16px 5%; border-bottom:1px solid #28332e }
+header a, main small { color:#92dfb7; text-decoration:none }
+main { max-width:1150px; margin:auto; padding:40px 5% }
+main h1 { margin:4px 0 18px; font:normal clamp(30px,4vw,50px) Georgia }
+main h2,main h3, main p { margin:4px 0 10px }
+main p, aside span, code { color:#afbeb6 }
+main small { font-size:12px; letter-spacing:.04em }
+main button, main input { color:inherit; font:inherit; background:#161e1a; padding:10px 16px; border:1px solid #344239; border-radius:12px }
+main button { cursor:pointer }
+main button:hover, main button[aria-pressed=true] { background:#173728; border-color:#58c28c }
+.columns { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 3fr); gap:20px; margin-top:20px }
+aside, #history { background:#101512; border:1px solid #263129; padding:18px; border-radius:20px; overflow-wrap:anywhere }
+aside { align-self:start }
+aside input,aside button { width:100%; text-align:left; margin-bottom:8px }
+aside span,article strong { display:block; font-size:14px }
+#accounts { max-height:62vh; overflow:auto }
+#history h3 { margin-top:22px }
+article { border-top:1px dashed #344239; padding:12px 0 }
+article h3 { margin-top:0 !important }
+article small { float:right; padding:3px 8px; background:#1b372b; border-radius:6px }
+article small:not(.CONFIRMED) { color:#edc790; background:#352b1e }
+@media(max-width:700px) {
+  .columns { grid-template-columns:minmax(0,1fr) }
+  #accounts { max-height:28vh }
+  header > strong { display:none }
+  main { padding-top:22px }
+}

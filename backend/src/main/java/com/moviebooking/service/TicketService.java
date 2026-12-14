@@ -39,7 +39,7 @@ public class TicketService {
     @Transactional
     public Validation validate(String staff, String code) {
         if (!Boolean.TRUE.equals(db.queryForObject(
-                "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND role='STAFF')", Boolean.class, staff))) {
+                "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND role IN ('STAFF','STAFF_ADMIN'))", Boolean.class, staff))) {
             throw CheckoutException.forbidden();
         }
         var ticket = db.queryForList("""

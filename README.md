@@ -43,7 +43,7 @@ Open [Movies](http://localhost:5173/movies.html), [My bookings](http://localhost
 1. Allow location or choose from seven cities. Try Hyderabad, filter by Telugu, search for RRR, choose a date and open a theatre showtime. Listings depend on upcoming shows in Asia/Kolkata.
 2. Use the recommendation or select adjacent seats. Preview the camera position and press Escape to return. Each auditorium has 158 seats. Classic costs ₹240, Prime ₹380 and Recliner ₹650 before fees.
 3. Register and sign in. Continue to hold seats. The server calculates the amount in integer paise and prevents competing reservations. Checkout uses the server expiry timestamp.
-4. Choose Demo UPI, Debit or Credit. Select failure, then retry with success before the hold expires. Never enter real payment details. A demo_only order uses paymentId for demo_upi, demo_debit or demo_credit and signature for demo_failure or demo_success. A decline returns 400. Success returns CONFIRMED and a server-issued transaction ID.
+4. Click **Pay securely**. A demo QR appears for 10 seconds. No scan or transfer is required. Cancel during the countdown or wait for the server to confirm the booking and issue the ticket.
 5. Open the QR and PDF in My bookings. Only a STAFF account can validate the opaque QR code. Public signup creates USER accounts. Cancel before showtime to release the seats, invalidate the ticket and start a simulated refund. Refresh to see REFUNDED.
 
 ## Architecture
@@ -81,12 +81,18 @@ erDiagram
   bookings ||--o| email_deliveries : queues
 ```
 
+## Administration
+
+Run `node backend/grant-admin.mjs` from the repository root once with Docker running. Enter your own registered email. Only grant access to trusted operators. Open [Admin panel](http://localhost:5173/admin.html) in the signed-in tab. The server checks for ADMIN or STAFF_ADMIN on each request. Promoting a STAFF account preserves its ticket validation access.
+
 ## REST API
 
 [OpenAPI contract](docs/openapi.yml) · [Business rules](docs/api.md) · [Live JSON](http://localhost:8080/v3/api-docs). In Swagger, sign in and paste the accessToken into Authorize.
 
 | Method | Path and query | Access |
 | --- | --- | --- |
+| GET | `/api/admin/accounts` | Admin |
+| GET | `/api/admin/accounts/{id}/bookings` | Admin |
 | POST | `/api/auth/signup` | Public |
 | POST | `/api/auth/login` | Public |
 | GET | `/api/auth/me` | Signed in |
@@ -132,7 +138,11 @@ For a concurrency check, sign into two independent browser profiles, select the 
 - backend/src/main/resources contains application.yml and db/migration. Tests live in backend/src/test.
 - backend/compose.yaml starts PostgreSQL. Maven packages the shared contract from docs/.
 
-## Use your own video
+## Theatre trailers
+
+The seat map chooses the trailer from the show’s movieId. RRR, Pushpa 2, Kalki 2898 AD, Aranya, Static and Last Ferry use the YouTube embeds in src/trailers.js and need internet access. Playback starts muted. Use the speaker button to enable sound.
+
+## Use your own video for Avengers: Doomsday
 
 The cinema screen plays whatever video you give it. Any MP4 works, at any aspect ratio, because it's cover-fitted to the screen.
 

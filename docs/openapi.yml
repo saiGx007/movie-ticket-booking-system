@@ -18,6 +18,7 @@ tags:
   - name: Bookings
   - name: Payments
   - name: Tickets
+  - name: Administration
 security:
   - bearerAuth: []
 paths:
@@ -681,6 +682,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/admin/accounts:
+    get:
+      tags: [Administration]
+      summary: List accounts and booking counts (ADMIN or STAFF_ADMIN)
+      operationId: adminAccounts
+      responses:
+        '200':
+          description: Registered accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminAccount'
+        '401':
+          $ref: '#/components/responses/TOKEN_EXPIRED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+  /api/admin/accounts/{id}/bookings:
+    get:
+      tags: [Administration]
+      summary: View bookings for an account (ADMIN or STAFF_ADMIN)
+      operationId: adminAccountBookings
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Booking history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Booking'
+        '401':
+          $ref: '#/components/responses/TOKEN_EXPIRED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
 components:
   securitySchemes:
     bearerAuth:
@@ -1069,6 +1111,17 @@ components:
           $ref: '#/components/schemas/BookingStatus'
         totalPaise:
           $ref: '#/components/schemas/Paise'
+    AdminAccount:
+      type: object
+      required: [id, name, email, role, createdAt, bookingCount, confirmedCount]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        role: { type: string }
+        createdAt: { type: string, format: date-time }
+        bookingCount: { type: integer, format: int64 }
+        confirmedCount: { type: integer, format: int64 }
     Booking:
       type: object
       required:

@@ -237,6 +237,8 @@ class BookingIntegrationTest {
         send(VALIDATE,owner,ticket).andExpect(status().isForbidden());
         send(VALIDATE,staff,Map.of("ticketCode","missing")).andExpect(status().isNotFound());
         send(VALIDATE,staff,ticket).andExpect(jsonPath("$.valid").value(true));
+        String staffAdmin = account("STAFF_ADMIN");
+        send(VALIDATE,staffAdmin,ticket).andExpect(jsonPath("$.valid").value(true));
         byte[] pdf = read(BASE+id+"/pdf",owner).andExpect(content().contentType("application/pdf"))
                 .andReturn().getResponse().getContentAsByteArray();
         try (var document = Loader.loadPDF(pdf)) {

@@ -48,6 +48,32 @@ class AuthIntegrationTest {
     static final String PASSWORD = "DemoOnly!482";
     static final String ME = "/api/auth/me";
 
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    void adminAccessRequiresCurrentDatabaseRole() throws Exception {
+        register();
+        var login = submit("login", Map.of("email", EMAIL, "password", PASSWORD))
+                .andReturn().getResponse().getContentAsString();
+        String token = "Bearer " + json.readTree(login).get("accessToken").asText();
+        String accounts = "/api/admin/accounts";
+        String history = accounts + "/other/bookings";
+        for (String path : List.of(accounts, history)) {
+            mvc.perform(get(path)).andExpect(status().isUnauthorized());
+            mvc.perform(get(path).header("Authorization", token)).andExpect(status().isForbidden());
+        }
+        jdbc.update("UPDATE users SET role='ADMIN' WHERE email=?", EMAIL);
+        mvc.perform(get(accounts).header("Authorization", token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].email").value(EMAIL))
+                .andExpect(jsonPath("$[0].bookingCount").value(0))
+                .andExpect(jsonPath("$[0].passwordHash").doesNotExist());
+        mvc.perform(get(history).header("Authorization", token)).andExpect(status().isOk());
+        jdbc.update("UPDATE users SET role='STAFF_ADMIN' WHERE email=?", EMAIL);
+        mvc.perform(get(accounts).header("Authorization", token)).andExpect(status().isOk());
+        jdbc.update("UPDATE users SET role='STAFF' WHERE email=?", EMAIL);
+        mvc.perform(get(history).header("Authorization", token)).andExpect(status().isForbidden());
+    }
+
     @BeforeEach
     void reset() {
         users.deleteAll();
@@ -154,7 +180,7 @@ class AuthIntegrationTest {
         mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.paths.length()").value(16))
+                .andExpect(jsonPath("$.paths.length()").value(18))
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
                 .andExpect(jsonPath("$.paths['/api/auth/signup'].post.responses['201']").exists())
                 .andExpect(jsonPath("$.paths['/api/auth/login'].post.responses['401']").exists())

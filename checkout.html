@@ -71,41 +71,23 @@
           <div class="total"><dt>Total payable</dt><dd id="total"></dd></div>
         </dl>
 
-        <div class="payment-note demo-payment-note">
-          <span aria-hidden="true">DEMO</span>
-          <p><strong>Demo Payment — No real money involved.</strong> No real payment details are requested or sent.</p>
-        </div>
-        <div class="payment-methods" id="payment-methods" role="group" aria-label="Choose a simulated payment method">
-          <button class="method-option is-selected" type="button" data-payment-id="demo_upi" aria-pressed="true">Demo UPI</button>
-          <button class="method-option" type="button" data-payment-id="demo_debit" aria-pressed="false">Demo Debit Card</button>
-          <button class="method-option" type="button" data-payment-id="demo_credit" aria-pressed="false">Demo Credit Card</button>
-        </div>
-        <section class="demo-payment-panel" id="upi-panel" aria-label="Demo UPI payment">
-          <span class="demo-panel-kicker">DEMO UPI WALLET</span>
-          <b class="demo-upi-id">CineBook Demo</b>
-          <p>No UPI ID, PIN, or payment details are needed. This selection only simulates the result.</p>
-        </section>
-        <section class="demo-payment-panel demo-card-panel" id="card-panel" aria-label="Fictional demo card" hidden>
-          <span class="demo-panel-kicker" id="card-type-title">FICTIONAL DEBIT CARD</span>
-          <div class="demo-card-face" aria-hidden="true">
-            <span>CINEBOOK DEMO</span>
-            <b>•••• &nbsp;•••• &nbsp;•••• &nbsp;0000</b>
-            <span id="card-type-label">DEBIT</span>
-          </div>
-          <p>Fictional display only. No card number, expiry, CVV, or PIN is collected.</p>
-        </section>
-        <label class="demo-outcome-label" for="demo-outcome">Simulated payment outcome</label>
-        <select id="demo-outcome">
-          <option value="demo_success">Simulate successful payment</option>
-          <option value="demo_failure">Simulate failed payment</option>
-        </select>
+        <p class="demo-caption">Demo checkout · No money will be charged.</p>
+        <dialog id="payment-dialog" aria-labelledby="payment-title">
+          <p class="eyebrow">CINEBOOK · DEMO PAYMENT</p>
+          <h2 id="payment-title">Pay <span id="payment-amount"></span></h2>
+          <canvas id="payment-qr" role="img" aria-label="Demo order QR code"></canvas>
+          <p>No scan or transfer needed. No money moves.</p>
+          <p class="payment-timer">Completing in <b id="payment-seconds">10</b>s</p>
+          <progress id="payment-progress" max="10" value="10" aria-label="Seconds remaining"></progress>
+          <form method="dialog"><button class="secondary-button" value="cancel">Cancel payment</button></form>
+        </dialog>
         <div class="payment-processing" id="payment-processing" role="status" aria-live="polite" hidden>
           <span class="processing-spinner" aria-hidden="true"></span>
-          <span>Processing demo payment with the booking service…</span>
+          <span>Processing payment…</span>
         </div>
         <p class="checkout-status compact" id="attempt-transaction" role="status" aria-live="polite"></p>
         <button class="primary-button" id="pay-button" type="button" disabled>Loading reservation…</button>
-        <button class="secondary-button retry-button" id="retry-verification" type="button" hidden>Retry demo result</button>
+        <button class="secondary-button retry-button" id="retry-verification" type="button" hidden>Retry confirmation</button>
         <a class="back-link" id="back-to-seats" href="./movies.html">Back to seat selection</a>
       </section>
     </section>
@@ -114,12 +96,12 @@
       <div class="success-mark" aria-hidden="true"><span></span></div>
       <p class="eyebrow">THE SHOW IS YOURS</p>
       <h2>Booking confirmed</h2>
-      <p class="success-intro">Your payment has been confirmed by the booking service.</p>
+      <p class="success-intro">Your demo payment is complete. No money was charged.</p>
       <div class="success-details">
         <p><span>Booking reference</span><b id="success-reference"></b></p>
         <p><span>Seats</span><b id="success-seats"></b></p>
         <p><span>Total paid</span><b id="success-total"></b></p>
-        <p><span>Backend payment ID</span><b id="success-transaction"></b></p>
+        <p><span>Transaction ID</span><b id="success-transaction"></b></p>
         <p><span>Email confirmation</span><b id="email-status"></b></p>
       </div>
       <div class="ticket-qr" id="ticket-qr-container" hidden>

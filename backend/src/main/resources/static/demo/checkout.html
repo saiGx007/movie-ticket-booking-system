@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Movie Booking | Demo checkout</title>
+<link rel="stylesheet" href="checkout.css">
+<script src="checkout.js" defer></script>
+</head>
+<body>
+<header><b><span class="mark" aria-hidden="true"></span> Movie Booking</b><span class="tag">Demo checkout</span></header>
+<main>
+<aside>
+  <small>YOUR CINEMA TICKET</small>
+  <h1 id="movie">A night at the movies</h1>
+  <p id="venue">Sign in to see your booking.</p>
+  <div class="stub">
+    <div class="pair"><span>Seats</span><b id="seats">&mdash;</b></div>
+    <div class="pair"><span>Demo total</span><strong id="total">&mdash;</strong></div>
+  </div>
+  <p id="clock"></p>
+</aside>
+<article>
+  <div id="signin">
+    <h2>Sign in to try checkout</h2>
+    <p>Use your Movie Booking account. This demo uses real seat holds, but no money moves.</p>
+    <form id="login">
+      <label>Account email<input id="email" type="email" autocomplete="username" required></label>
+      <label>Account password<input id="password" type="password" autocomplete="current-password" required></label>
+      <button>Sign in</button>
+    </form>
+  </div>
+  <div id="review" hidden>
+    <h2>Review your seats</h2>
+    <p>Try tomorrow's Mumbai show with the available seats shown here. Continuing places a five-minute hold in the development database.</p>
+    <button id="hold">Hold seats and continue</button>
+  </div>
+  <div id="payment" hidden>
+    <h2>Choose a demo method</h2>
+    <p>Fictional details only. No funds will be transferred.</p>
+    <fieldset id="methods"><legend>Payment method</legend>
+      <label><input type="radio" name="method" value="demo_upi" checked>UPI</label>
+      <label><input type="radio" name="method" value="demo_debit">Debit</label>
+      <label><input type="radio" name="method" value="demo_credit">Credit</label>
+    </fieldset>
+    <div class="instrument" id="instrument">
+      <small id="kind"></small><strong id="number"></strong><span id="holder"></span>
+    </div>
+    <label>Simulation result<select id="outcome"><option value="demo_success">Approve payment</option><option value="demo_failure">Decline payment</option></select></label>
+    <button id="pay">Simulate payment</button>
+  </div>
+  <div id="progress" hidden role="status"><div class="spinner"></div><h2>Processing demo payment</h2><p>Checking the seat hold and booking total&hellip;</p></div>
+  <div id="success" hidden>
+    <small>DEMO PAYMENT APPROVED</small>
+    <h2>Booking confirmed</h2>
+    <img id="ticket" alt="Scannable ticket QR" width="168" height="168">
+    <p id="transaction"></p>
+    <button id="download">Download PDF ticket</button>
+    <button class="secondary" id="cancel">Cancel and simulate refund</button>
+  </div>
+  <div id="closed" hidden><h2 id="state"></h2><p id="refund"></p><a href="checkout.html">Start another demo</a></div>
+  <p id="notice" role="alert"></p>
+</article>
+</main>
+<footer>Simulation only &middot; No bank, UPI app or card network is contacted.</footer>
+</body>
+</html>

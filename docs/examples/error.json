@@ -1,0 +1,7 @@
+{
+  "code": "SEAT_UNAVAILABLE",
+  "message": "F9 is no longer available.",
+  "seatIds": [
+    "F9"
+  ]
+}

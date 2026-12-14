@@ -1,0 +1,6 @@
+{
+  "bookingId": "B101",
+  "status": "CONFIRMED",
+  "paymentId": "pay_demo101",
+  "totalPaise": 81400
+}

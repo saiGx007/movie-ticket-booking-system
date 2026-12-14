@@ -1,0 +1,14 @@
+{
+  "bookingId": "B101",
+  "showId": "S101",
+  "seatIds": [
+    "F9",
+    "F10"
+  ],
+  "status": "HELD",
+  "expiresAt": "2026-12-20T19:05:00+05:30",
+  "subtotalPaise": 76000,
+  "feePaise": 4600,
+  "gstPaise": 800,
+  "totalPaise": 81400
+}

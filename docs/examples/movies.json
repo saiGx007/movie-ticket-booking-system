@@ -1,0 +1,15 @@
+[
+  {
+    "movieId": "M1",
+    "title": "Avengers: Doomsday",
+    "cert": "UA16+",
+    "lang": "English",
+    "genres": [
+      "Action",
+      "Adventure",
+      "Fantasy"
+    ],
+    "poster": null,
+    "likes": "1.2M+"
+  }
+]

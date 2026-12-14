@@ -1,0 +1,14 @@
+[
+  {
+    "showId": "S101",
+    "movieId": "M1",
+    "cityId": "C1",
+    "theatreId": "aur-lp",
+    "theatre": "Aurora Cinemas",
+    "area": "Lower Parel",
+    "screen": "Screen 1",
+    "startsAt": "2026-12-20T20:30:00+05:30",
+    "format": "IMAX 3D",
+    "lang": "English"
+  }
+]

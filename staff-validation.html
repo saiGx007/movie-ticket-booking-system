@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Staff-only CineBook ticket validation." />
+  <title>Ticket validation — CineBook</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/staff/validation.css" />
+</head>
+<body class="commerce-page">
+  <header class="commerce-nav">
+    <a class="brand" href="./movies.html" aria-label="CineBook home">CINEBOOK</a>
+    <nav aria-label="Account navigation">
+      <a href="./movies.html">Movies</a>
+      <a href="./bookings.html">My bookings</a>
+      <div id="auth-root" data-placement="topbar"></div>
+    </nav>
+  </header>
+
+  <main class="validation-shell">
+    <p class="eyebrow">CINEMA OPERATIONS</p>
+    <h1>Validate a ticket</h1>
+    <p class="validation-intro">This staff tool checks each ticket with the booking service. Staff access is enforced by the backend.</p>
+
+    <section class="validator-card">
+      <div class="validator-columns">
+        <div class="manual-panel">
+          <h2>Enter ticket code</h2>
+          <p>Scan the QR code or enter its ticket code manually.</p>
+          <form id="ticket-form" novalidate>
+            <label for="ticket-code">Ticket code</label>
+            <input id="ticket-code" name="ticketCode" autocomplete="off" required />
+            <button class="primary-button" id="validate-button" type="submit">Validate ticket</button>
+          </form>
+        </div>
+        <div class="camera-panel">
+          <h2>Scan with camera</h2>
+          <p>Camera access is requested only after you start scanning.</p>
+          <div class="video-frame">
+            <video id="scanner-video" playsinline muted aria-label="Ticket QR scanner camera" hidden></video>
+            <span id="camera-placeholder">Camera is off</span>
+          </div>
+          <div class="camera-controls">
+            <button class="secondary-button" id="start-camera" type="button">Start camera</button>
+            <button class="secondary-button" id="stop-camera" type="button" disabled>Stop camera</button>
+          </div>
+          <p class="camera-status" id="camera-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+      <p class="validation-status" id="validation-status" role="status" aria-live="polite"></p>
+      <section class="validation-result" id="validation-result" aria-live="polite" hidden></section>
+    </section>
+  </main>
+  <script type="module" src="./src/staff/validation.js"></script>
+</body>
+</html>

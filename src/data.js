@@ -1,4 +1,4 @@
-// Seat layout, prices, showtimes and shared booking state.
+// Seat layout, category prices and shared booking state.
 
 export const CATS = {
   classic:  { name:'Classic',  price:240 },
@@ -40,11 +40,7 @@ export const rows = [];    // {id, cat, y, z, seats[], blocks:[[seat]]}
         const zz = z + x * x * 0.018;
         const s = { id:`${id}${num}`, row, num, block:b, bi:i, cat, rec, x, y, z:zz,
                     yaw: Math.atan2(x, zz + 14), idx: seats.length,
-                    taken:false };
-        // sold-out pattern: centre more popular, recliners popular
-        const centre = 1 - Math.min(1, Math.abs(x) / 6);
-        const p = 0.12 + centre * 0.38 + (rec ? 0.15 : 0) + (r >= 4 && r <= 6 ? 0.12 : 0);
-        s.taken = rnd() < p;
+                    taken:true, status:'UNAVAILABLE', price:CATS[cat].price };
         seats.push(s); row.seats.push(s); blk.push(s);
         x += pitch; num++;
       }
@@ -54,13 +50,7 @@ export const rows = [];    // {id, cat, y, z, seats[], blocks:[[seat]]}
     rows.push(row);
   });
 }
-// guarantee a nice free pair somewhere in the sweet spot
-['F9','F10','E5','E6'].forEach(id => { const s = seats.find(q => q.id === id); if (s) s.taken = false; });
-
-export const state = { tickets:2, sel:[], hover:null, mode:'map', timeI:2, showId:null };
-
-// Showtimes: [time, format, fillingFast]
-export const TIMES = [['10:15 AM','IMAX 2D'],['01:40 PM','IMAX 2D'],['08:30 PM','IMAX 3D'],['10:55 PM','4DX',1],['11:50 PM','IMAX 2D',1]];
+export const state = { tickets:2, sel:[], hover:null, mode:'map', showId:null };
 
 export function groupLabel(arr) {
   if (!arr.length) return '';

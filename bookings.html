@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="View your CineBook reservations and tickets." />
+  <title>My bookings — CineBook</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/bookings/bookings.css" />
+</head>
+<body class="commerce-page">
+  <header class="commerce-nav">
+    <a class="brand" href="./movies.html" aria-label="CineBook home">CINEBOOK</a>
+    <nav aria-label="Account navigation">
+      <a href="./movies.html">Movies</a>
+      <a href="./shows.html">Showtimes</a>
+      <div id="auth-root" data-placement="topbar"></div>
+    </nav>
+  </header>
+
+  <main class="bookings-shell">
+    <header class="bookings-heading">
+      <div>
+        <p class="eyebrow">YOUR CINEMA JOURNEY</p>
+        <h1>My bookings</h1>
+        <p>Every reservation, ticket and update in one place.</p>
+      </div>
+      <a class="browse-link" href="./movies.html">Find a movie</a>
+    </header>
+
+    <p class="page-status" id="bookings-status" role="status" aria-live="polite">Loading your bookings…</p>
+    <button class="retry-button" id="retry-bookings" type="button" hidden>Retry</button>
+
+    <div class="booking-filters" id="booking-filters" role="group" aria-label="Filter bookings">
+      <button type="button" data-filter="upcoming" aria-pressed="true">Upcoming</button>
+      <button type="button" data-filter="past" aria-pressed="false">Past</button>
+      <button type="button" data-filter="cancelled" aria-pressed="false">Cancelled</button>
+      <button type="button" data-filter="expired" aria-pressed="false">Expired</button>
+      <button type="button" data-filter="all" aria-pressed="false">All bookings</button>
+    </div>
+    <section class="booking-list" id="booking-list" aria-live="polite" aria-busy="true"></section>
+  </main>
+
+  <div class="booking-overlay" id="details-overlay" hidden>
+    <section class="booking-dialog" role="dialog" aria-modal="true" aria-labelledby="details-title">
+      <button class="dialog-close" type="button" data-close-details aria-label="Close booking details">×</button>
+      <p class="eyebrow">BOOKING DETAILS</p>
+      <h2 id="details-title">Your reservation</h2>
+      <p class="dialog-status" id="details-status" role="status" aria-live="polite"></p>
+      <div id="details-content"></div>
+      <div class="detail-actions" id="detail-actions"></div>
+    </section>
+  </div>
+
+  <div class="booking-overlay" id="cancel-overlay" hidden>
+    <section class="booking-dialog cancel-dialog" role="alertdialog" aria-modal="true" aria-labelledby="cancel-title" aria-describedby="cancel-description">
+      <p class="eyebrow">CANCELLATION</p>
+      <h2 id="cancel-title">Cancel this booking?</h2>
+      <p id="cancel-description">This will cancel your confirmed reservation and invalidate its ticket.</p>
+      <div class="cancel-summary" id="cancel-summary"></div>
+      <p class="dialog-status" id="cancel-status" role="status" aria-live="polite"></p>
+      <div class="detail-actions">
+        <button class="secondary-button" type="button" data-close-cancel>Keep booking</button>
+        <button class="danger-button" type="button" id="confirm-cancel">Confirm cancellation</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="booking-overlay qr-overlay" id="qr-overlay" hidden>
+    <section class="booking-dialog qr-dialog" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+      <button class="dialog-close" type="button" data-close-qr aria-label="Close ticket QR">×</button>
+      <p class="eyebrow">CONFIRMED TICKET</p>
+      <h2 id="qr-title">Show this code at the entrance</h2>
+      <p class="dialog-status" id="qr-status" role="status" aria-live="polite"></p>
+      <img id="qr-image" alt="Backend-generated scannable ticket QR code" hidden />
+      <button class="secondary-button" id="retry-qr" type="button" hidden>Retry loading QR</button>
+    </section>
+  </div>
+
+  <div class="booking-toast" id="booking-toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./src/bookings/main.js"></script>
+</body>
+</html>

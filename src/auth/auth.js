@@ -98,6 +98,7 @@ function renderAuthControl() {
       </button>
       <div class="auth-profile-menu" id="auth-profile-menu" role="menu" hidden>
         <span class="auth-profile-email"></span>
+        <a href="./bookings.html" role="menuitem">My bookings</a>
         <button type="button" role="menuitem" data-auth-logout>Sign out</button>
       </div>
     </div>

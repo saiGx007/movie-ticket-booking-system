@@ -12,8 +12,8 @@
 .auth-profile-menu{position:absolute;top:calc(100% + 9px);right:0;width:220px;padding:9px;border:1px solid rgba(255,255,255,.12);border-radius:15px;background:#111412;box-shadow:0 18px 48px rgba(0,0,0,.58);animation:auth-menu-in .16s ease-out}
 .auth-profile-menu[hidden]{display:none}
 .auth-profile-email{display:block;overflow:hidden;padding:9px 10px 12px;color:#a2b0a8;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
-.auth-profile-menu button{width:100%;padding:10px;border-radius:9px;color:#eef3f0;text-align:left;font:500 13px Inter,system-ui,sans-serif}
-.auth-profile-menu button:hover{background:rgba(255,255,255,.07)}
+.auth-profile-menu button,.auth-profile-menu a{display:block;width:100%;padding:10px;border-radius:9px;color:#eef3f0;text-align:left;font:500 13px Inter,system-ui,sans-serif;text-decoration:none}
+.auth-profile-menu button:hover,.auth-profile-menu a:hover{background:rgba(255,255,255,.07)}
 .auth-status{position:absolute;right:0;top:calc(100% + 7px);width:max-content;max-width:min(360px,calc(100vw - 32px));padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:#111412;color:#cbd6cf;font:12px/1.45 Inter,system-ui,sans-serif;box-shadow:0 8px 25px rgba(0,0,0,.35)}
 .auth-status[data-kind="error"]{border-color:rgba(239,138,110,.48);color:#ffd2c5}
 .auth-status[data-kind="success"]{border-color:rgba(95,207,149,.4);color:#c3e8d2}

@@ -11,7 +11,7 @@ class DiscoveryServiceTest {
     void indiaDayStartsOnPreviousUtcDateAndExcludesNextMidnight() {
         ShowingRepository shows = mock(ShowingRepository.class);
         DiscoveryService service = new DiscoveryService(mock(CityRepository.class),
-                mock(MovieRepository.class), shows, mock(ShowSeatRepository.class));
+                mock(MovieRepository.class), shows, mock(ShowSeatRepository.class), "http://localhost:8080");
 
         service.shows("M1", "C1", LocalDate.of(2027, 1, 1));
 

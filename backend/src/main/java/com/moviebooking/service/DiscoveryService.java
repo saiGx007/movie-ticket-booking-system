@@ -7,6 +7,7 @@ import com.moviebooking.repository.*;
 import java.time.*;
 import java.util.List;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -18,8 +19,12 @@ public class DiscoveryService {
     private final ShowingRepository shows;
     private final ShowSeatRepository seats;
 
+    private final String posterBase;
+
     public DiscoveryService(CityRepository cities, MovieRepository movies,
-                            ShowingRepository shows, ShowSeatRepository seats) {
+                            ShowingRepository shows, ShowSeatRepository seats,
+                            @Value("${app.poster-base}") String posterBase) {
+        this.posterBase = posterBase.replaceFirst("/+$", "");
         this.cities = cities;
         this.movies = movies;
         this.shows = shows;
@@ -34,7 +39,12 @@ public class DiscoveryService {
     public List<MovieView> movies(String cityId) {
         return movies.upcoming(cityId, Instant.now()).stream()
                 .map(m -> new MovieView(m.getId(), m.getTitle(), m.getCert(), m.getLang(),
-                        m.getGenres(), m.getPoster(), m.getLikes())).toList();
+                        m.getGenres(), poster(m), m.getLikes())).toList();
+    }
+
+    private String poster(Movie movie) {
+        String path = movie.getPoster();
+        return path != null && path.startsWith("/posters/") ? posterBase + path : path;
     }
 
     public List<ShowView> shows(String movieId, String cityId, LocalDate date) {

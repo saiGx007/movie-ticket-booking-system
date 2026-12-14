@@ -2,8 +2,8 @@ package com.moviebooking.service;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.ApplicationArguments;
 import org.springframework.core.io.Resource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @EnableScheduling
-public class DemoSchedule {
+public class DemoSchedule implements ApplicationRunner {
     private final JdbcTemplate jdbc;
     private final String sql;
 
@@ -23,7 +23,11 @@ public class DemoSchedule {
         this.sql = script.getContentAsString(StandardCharsets.UTF_8);
     }
 
-    @EventListener(ApplicationReadyEvent.class)
+    @Override
+    public void run(ApplicationArguments args) {
+        refresh();
+    }
+
     @Scheduled(cron = "0 0 0 * * *", zone = "Asia/Kolkata")
     public void refresh() {
         // One PostgreSQL statement creates shows and their full seat maps atomically.

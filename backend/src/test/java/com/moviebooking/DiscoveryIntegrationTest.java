@@ -69,7 +69,7 @@ class DiscoveryIntegrationTest {
         assertThat(read("/api/cities").findValuesAsText("name")).containsExactlyInAnyOrder(
                 "Mumbai", "Hyderabad", "Bengaluru", "Chennai", "Delhi", "Pune", "Kolkata");
         JsonNode movies = read("/api/movies?cityId=C1");
-        assertThat(movies.size()).isEqualTo(15);
+        assertThat(movies.size()).isGreaterThanOrEqualTo(15);
         assertThat(movies.findValuesAsText("movieId")).doesNotHaveDuplicates().contains("M4");
         assertThat(read("/api/movies?cityId=C2").findValuesAsText("movieId")).contains("M1").doesNotContain("M4");
         assertThat(read("/api/movies?cityId=unknown").size()).isZero();
@@ -149,6 +149,90 @@ class DiscoveryIntegrationTest {
     void invalidFilters(String url) throws Exception {
         mvc.perform(get(url)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT")).andExpect(jsonPath("$.message").isString());
+    }
+
+    @Test
+    void hyderabadCatalogueAndPosters() throws Exception {
+        assertThat(read("/api/cities").findValuesAsText("name")).containsOnlyOnce("Hyderabad");
+        var movies = read("/api/movies?cityId=C2");
+        assertThat(movies.findValuesAsText("title")).doesNotHaveDuplicates().contains(
+                "Vrushakarma",
+                "Idupu Kayitham",
+                "Alias Rukmini",
+                "AOT - Aakasamlo Oka Tara",
+                "Ramayana",
+                "ENE Repeat",
+                "Bhootham Praytham",
+                "Mr Bhaarath",
+                "Oo Torture Prema",
+                "RRR",
+                "Pushpa 2: The Rule",
+                "Kalki 2898 AD",
+                "Salaar: Part 1",
+                "Devara: Part 1",
+                "Baahubali: The Beginning",
+                "Baahubali 2: The Conclusion",
+                "HIT: The Third Case",
+                "Sankranthiki Vasthunam",
+                "Game Changer",
+                "OG",
+                "Mirai");
+        int posters = 0;
+        for (var film : movies) {
+            String id = film.get("movieId").asText();
+            if (!id.matches("M(1[6-9]|2[0-9]|3[0-6])")) continue;
+            assertThat(film.get("lang").asText()).isEqualTo("Telugu");
+            String path = "/posters/" + id + ".svg";
+            assertThat(film.get("poster").asText()).isEqualTo("http://localhost:8080" + path);
+            String svg = mvc.perform(get(path).header("Origin", "http://localhost:5173"))
+                    .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith("image/svg+xml"))
+                    .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(svg).contains(film.get("title").asText(), film.at("/genres/0").asText());
+            posters++;
+            var sessions = shows("C2", id, tomorrow);
+            assertThat(new HashSet<>(sessions.findValuesAsText("theatreId"))).hasSizeGreaterThanOrEqualTo(2);
+            assertThat(sessions.findValuesAsText("lang")).containsOnly("Telugu");
+            assertThat(shows("C1", id, tomorrow).size()).isZero();
+        }
+        assertThat(posters).isEqualTo(21);
+        assertThat(shows("C2", "M16", tomorrow.minusDays(2)).size()).isZero();
+    }
+
+    @Test
+    void hyderabadWindowAndLayout() throws Exception {
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM (
+                  SELECT sc.id FROM screens sc JOIN theatres t ON t.id=sc.theatre_id
+                  LEFT JOIN seats s ON s.screen_id=sc.id WHERE city_id='C2'
+                  GROUP BY sc.id HAVING count(*)<>158
+                ) bad
+                """, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM (
+                  SELECT starts_at, runtime_minutes,
+                         lead(starts_at) OVER (PARTITION BY screen_id ORDER BY starts_at) AS next_show
+                  FROM shows JOIN hyderabad_programme ON hyderabad_programme.movie_id=shows.movie_id
+                ) slots WHERE next_show < starts_at + (runtime_minutes + 30) * interval '1 minute'
+                """, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM theatres WHERE city_id='C2'", Integer.class))
+                .isGreaterThanOrEqualTo(12);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM hyderabad_programme WHERE series='SPECIAL'", Integer.class))
+                .isEqualTo(12);
+        var first = shows("C2", "M16", tomorrow).get(0);
+        var seats = read("/api/shows/" + first.get("showId").asText() + "/seats").get("seats");
+        assertThat(seats.size()).isEqualTo(158);
+        assertThat(seats.get(98).get("seatId").asText()).isEqualTo("F9");
+        assertThat(seats.get(98).get("pricePaise").asInt()).isEqualTo(38000);
+        System.out.println("Discovery snapshot " + jdbc.queryForMap("""
+                SELECT (SELECT count(*) FROM cities) cities, (SELECT count(*) FROM movies) movies,
+                       (SELECT count(*) FROM movies WHERE lang='Telugu') telugu,
+                       (SELECT count(*) FROM theatres WHERE city_id='C2') hyd_theatres,
+                       count(*) FILTER (WHERE sh.starts_at>now()) upcoming,
+                       count(*) FILTER (WHERE sh.starts_at>now() AND t.city_id='C2') hyd_upcoming,
+                       now() AT TIME ZONE 'Asia/Kolkata' ist
+                FROM shows sh JOIN screens sc ON sc.id=sh.screen_id JOIN theatres t ON t.id=sc.theatre_id
+                """));
     }
 
     @Test

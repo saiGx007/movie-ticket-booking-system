@@ -209,6 +209,10 @@ class BookingIntegrationTest {
 
     @Test
     void confirmationTicketAndCancellation() throws Exception {
+        show = jdbc.queryForObject("""
+                SELECT id FROM shows WHERE starts_at > now() AND movie_id='M16'
+                ORDER BY starts_at LIMIT 1
+                """, String.class);
         String id = reserve();
         var callback = order(id);
         send(VERIFY,other,callback).andExpect(status().isForbidden());

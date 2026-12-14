@@ -15,6 +15,7 @@ spring:
     mapper:
       allow-coercion-of-scalars: false
 app:
+  poster-base: ${POSTER_BASE_URL:http://localhost:${server.port}}
   jwt-secret: ${JWT_SECRET}
   token-ttl: PT1H
   frontend-origin: http://localhost:5173

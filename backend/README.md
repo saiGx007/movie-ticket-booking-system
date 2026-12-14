@@ -78,7 +78,43 @@ Choose **Authorize**, paste the actual accessToken value without the Bearer pref
 
 ## Public discovery
 
-Flyway V2 creates the discovery tables. V3 loads the catalogue, two theatres per city and three screens per theatre. Each auditorium uses 158 numbered seats across three blocks per row. On startup and every midnight in Asia/Kolkata the demo schedule adds today and the next seven days. Existing shows and seat statuses are left intact. The movie listing requires a future show. The schedule returns the entire requested local day.
+Flyway V2 creates the discovery tables. V3 loads the catalogue, two theatres per city and three screens per theatre. Each auditorium uses 158 numbered seats across three blocks per row. On startup and every midnight in Asia/Kolkata the demo schedule adds today and the next seven days. Existing shows and seat statuses are left intact. The movie listing requires a future show. The schedule returns only future sessions on the requested local day. V5 adds a Hyderabad programme on dedicated screens without changing existing bookings or seat allocations.
+
+### Hyderabad (C2)
+
+Use [Hyderabad movies](http://localhost:8080/api/movies?cityId=C2) and select a movieId such as M16. The nine titles supplied for 14 December 2026 are stored under DEC_2026. The other twelve are SPECIAL demonstration screenings. Neither category represents a live feed. The programme uses the existing movie title when present and sets the language of each new screening to Telugu. No likes are estimated. Runtime and series stay internal to preserve the API schema.
+
+The 17 new screens each run three 2D demo shows per day. Starts are at least 270 minutes apart. Rotation uses the absolute India date so yesterday's schedule generation and tomorrow's restart agree. Each new show creates exactly 158 allocation rows once. Existing shows and history are retained. The new programme adds at most 408 shows and 64,464 allocations for an initial eight-day window, then 51 shows and 8,058 allocations per additional day.
+
+Original, title-based SVG artwork is served publicly at /posters/{movieId}.svg. Movie responses include the full URL. Set POSTER_BASE_URL to the public backend origin if it differs from the default http://localhost:8080. No poster credentials are needed.
+
+Venue references from BookMyShow include [Prasads Multiplex](https://in.bookmyshow.com/cinemas/hyderabad/prasads-multiplex-hyderabad/buytickets/PRHN/20261214), [PVR RK Cineplex](https://in.bookmyshow.com/cinemas/hyd/pvr-rk-cineplex-hyderabad/buytickets/PRCX/20261214), [INOX Prism Mall](https://in.bookmyshow.com/cinemas/hyd/inox-prism-mall-hyderabad/buytickets/IPRS/20261214), [Miraj Cinemas Geeta](https://in.bookmyshow.com/cinemas/HYD/miraj-cinemas-geeta-chandanagar/buytickets/MRGT/20261214) and [PVR Musarambagh](https://in.bookmyshow.com/cinemas/HYD/pvr-musarambagh-hyderabad/buytickets/PVUM/20261214). Other locations use fictional cinema brands. Every screen, price, availability and schedule is simulated.
+
+Film metadata references for genres, certificates and runtimes follow. Titles use the requested display names. Different cuts can have different runtimes.
+
+| BookMyShow film listing | Minutes |
+| --- | ---: |
+| [Vrushakarma](https://in.bookmyshow.com/movies/hyderabad/vrushakarma/ET00472260) | 170 |
+| [Idupu Kayitham](https://in.bookmyshow.com/movies/hyderabad/idupu-kayitham/ET00526528) | 161 |
+| [Alias Rukmini](https://in.bookmyshow.com/movies/hyderabad/alias-rukmini/ET00521603) | 140 |
+| [AOT - Aakasamlo Oka Tara](https://in.bookmyshow.com/movies/hyderabad/aot-aakasamlo-oka-tara/ET00482388) | 159 |
+| [Ramayana](https://in.bookmyshow.com/movies/hyderabad/ramayana/ET00451914) | 195 |
+| [ENE Repeat](https://in.bookmyshow.com/movies/hyderabad/ene-repeat/ET00506990) | 163 |
+| [Bhootham Praytham](https://in.bookmyshow.com/movies/hyderabad/bhootham-praytham/ET00479426) | 119 |
+| [Mr Bhaarath](https://in.bookmyshow.com/movies/hyderabad/mr-bhaarath/ET00509728) | 133 |
+| [Oo Torture Prema](https://in.bookmyshow.com/movies/hyderabad/oo-torture-prema/ET00526583) | 124 |
+| [RRR](https://in.bookmyshow.com/movies/hyderabad/rrr/ET00094579) | 182 |
+| [Pushpa 2: The Rule](https://in.bookmyshow.com/movies/hyderabad/pushpa-2-the-rule/ET00356724) | 220 |
+| [Kalki 2898 AD](https://in.bookmyshow.com/movies/hyderabad/kalki-2898-ad/ET00402574) | 181 |
+| [Salaar: Part 1](https://in.bookmyshow.com/movies/hyderabad/salaar-cease-fire-part-1/ET00301886) | 175 |
+| [Devara: Part 1](https://in.bookmyshow.com/movies/hyderabad/devara-part-1/ET00310216) | 177 |
+| [Baahubali: The Beginning](https://in.bookmyshow.com/movies/hyderabad/baahubali-the-beginning-part-i/ET00025874) | 159 |
+| [Baahubali 2: The Conclusion](https://in.bookmyshow.com/movies/hyderabad/baahubali-2-the-conclusion/ET00056481) | 168 |
+| [HIT: The Third Case](https://in.bookmyshow.com/movies/hyderabad/hit-the-third-case/ET00410905) | 157 |
+| [Sankranthiki Vasthunam](https://in.bookmyshow.com/movies/hyderabad/sankranthiki-vasthunam/ET00418119) | 144 |
+| [Game Changer](https://in.bookmyshow.com/movies/hyderabad/game-changer/ET00407897) | 165 |
+| [OG](https://in.bookmyshow.com/movies/hyderabad/they-call-him-og/ET00369074) | 154 |
+| [Mirai](https://in.bookmyshow.com/movies/hyderabad/mirai/ET00395402) | 169 |
 
 From PowerShell, use tomorrow in India to avoid selecting an elapsed show.
 

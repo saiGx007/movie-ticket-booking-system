@@ -14,6 +14,7 @@ public interface ShowingRepository extends Repository<Showing, String> {
     @Query("""
             select s from Showing s where s.movie.id = :movieId
               and s.screen.theatre.city.id = :cityId
+              and s.startsAt > current_timestamp
               and s.startsAt >= :start and s.startsAt < :end
             order by s.startsAt, s.id
             """)

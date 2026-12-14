@@ -1,0 +1,10 @@
+**
+!backend/
+!backend/.mvn/
+!backend/.mvn/**
+!backend/mvnw
+!backend/pom.xml
+!backend/src/
+!backend/src/**
+!docs/
+!docs/openapi.yml

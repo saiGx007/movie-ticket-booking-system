@@ -1,6 +1,5 @@
 {
   "bookingId": "B101",
   "status": "CANCELLED",
-  "refundStatus": "REFUNDED",
-  "refundId": "refund_demo101"
+  "refundStatus": "PENDING"
 }

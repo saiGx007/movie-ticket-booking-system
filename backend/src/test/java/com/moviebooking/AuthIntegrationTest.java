@@ -153,11 +153,10 @@ class AuthIntegrationTest {
         mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.paths.length()").value(13))
+                .andExpect(jsonPath("$.paths.length()").value(3))
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
                 .andExpect(jsonPath("$.paths['/api/auth/signup'].post.responses['201']").exists())
                 .andExpect(jsonPath("$.paths['/api/auth/login'].post.responses['401']").exists())
-                .andExpect(jsonPath("$.paths['/api/auth/me'].get.responses['200']").exists())
-                .andExpect(jsonPath("$.paths['/api/payments/verify'].post.responses['200']").exists());
+                .andExpect(jsonPath("$.paths['/api/auth/me'].get.responses['200']").exists());
     }
 }

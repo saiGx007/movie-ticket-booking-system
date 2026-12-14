@@ -3,9 +3,5 @@
   "orderId": "order_demo101",
   "amountPaise": 81400,
   "currency": "INR",
-  "demoMode": true,
-  "methods": [
-    "UPI",
-    "CARD"
-  ]
+  "keyId": "rzp_test_example"
 }

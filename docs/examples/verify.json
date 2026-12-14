@@ -1,9 +1,6 @@
 {
   "bookingId": "B101",
-  "orderId": "order_demo101",
   "status": "CONFIRMED",
-  "transactionId": "txn_demo101",
-  "paymentMethod": "UPI",
-  "totalPaise": 81400,
-  "message": "Demo payment successful."
+  "paymentId": "pay_demo101",
+  "totalPaise": 81400
 }

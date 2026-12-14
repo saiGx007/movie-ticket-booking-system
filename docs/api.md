@@ -239,7 +239,7 @@ Signed in · 201 · hold.json
 - Match the current checkout rounding in `src/seatMap.js`. Round the 6% fee to whole rupees, then round 18% of that fee to whole rupees. Example ₹760 + ₹46 + ₹8 = ₹814. These are demo rules.
 - Concurrent requests for F9 must yield one success and one 409 SEAT_UNAVAILABLE. Never accept totals from the browser.
 
-## 4. Simulated demo payments
+## 4. Test payments
 
 ### `POST /payments/order`
 
@@ -261,15 +261,11 @@ Owner · 201 · order.json
   "orderId": "order_demo101",
   "amountPaise": 81400,
   "currency": "INR",
-  "demoMode": true,
-  "methods": [
-    "UPI",
-    "CARD"
-  ]
+  "keyId": "rzp_test_example"
 }
 ```
 
-This is a backend-generated demo order. It never contacts a payment gateway and never accepts real UPI or card credentials. Reuse an existing pending order on retry with 200. Reject expired holds.
+Use Razorpay test mode. Reuse an existing pending order on retry with 200. Keep the secret on the server. Reject expired holds.
 
 ### `POST /payments/verify`
 
@@ -281,8 +277,8 @@ Owner · 200 · verify.json
 {
   "bookingId": "B101",
   "orderId": "order_demo101",
-  "paymentMethod": "UPI",
-  "outcome": "SUCCESS"
+  "paymentId": "pay_demo101",
+  "signature": "example-only"
 }
 ```
 
@@ -291,16 +287,13 @@ Owner · 200 · verify.json
 ```json
 {
   "bookingId": "B101",
-  "orderId": "order_demo101",
   "status": "CONFIRMED",
-  "transactionId": "txn_demo101",
-  "paymentMethod": "UPI",
-  "totalPaise": 81400,
-  "message": "Demo payment successful."
+  "paymentId": "pay_demo101",
+  "totalPaise": 81400
 }
 ```
 
-`paymentMethod` is `UPI` or `CARD`; the demo-only `outcome` is `SUCCESS` or `FAILURE`. The backend generates the transaction ID, validates order ownership and hold expiry, and confirms the booking and marks seats BOOKED atomically only on success. A simulated failure leaves the booking HELD and issues no ticket. Repeated requests are idempotent. No real payment credentials are collected or stored.
+Map the provider callback fields to the names above. Verify against the stored order, signature, amount, currency and captured payment status. Confirm once and mark seats BOOKED together. Repeat callbacks return the same confirmation. Failed verification never issues a ticket. If payment arrives after expiry, flag it for refund review. Remove the simulated Pay timer.
 
 ## 5. My bookings and tickets
 
@@ -350,9 +343,7 @@ Owner · 200 · booking.json
   "status": "CONFIRMED",
   "totalPaise": 81400,
   "emailStatus": "SENT",
-  "refundStatus": "NONE",
-  "transactionId": "txn_demo101",
-  "paymentMethod": "UPI"
+  "refundStatus": "NONE"
 }
 ```
 
@@ -410,12 +401,11 @@ No request body. Allow cancellation of confirmed bookings before showtime. Relea
 {
   "bookingId": "B101",
   "status": "CANCELLED",
-  "refundStatus": "REFUNDED",
-  "refundId": "refund_demo101"
+  "refundStatus": "PENDING"
 }
 ```
 
-Refund states are NONE, PENDING, REFUNDED and FAILED. The demo backend confirms its simulated refund in this response; only show a completed refund after the backend confirms it.
+Refund states are NONE, PENDING, REFUNDED and FAILED. Only show a completed refund after confirmation.
 
 ## 6. Shared errors · error.json
 

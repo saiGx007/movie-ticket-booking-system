@@ -12,12 +12,6 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(ex.status).body(new ApiError(ex.code, ex.getMessage()));
     }
 
-    @ExceptionHandler(DomainException.class)
-    ResponseEntity<ApiError> domain(DomainException ex) {
-        return ResponseEntity.status(ex.getStatus())
-                .body(new ApiError(ex.getCode(), ex.getMessage(), ex.getSeatIds()));
-    }
-
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {

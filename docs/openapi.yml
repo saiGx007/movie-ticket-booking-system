@@ -342,10 +342,10 @@ paths:
     post:
       tags:
         - Payments
-      summary: Create or reuse a simulated payment order
+      summary: Create or reuse a test payment order
       operationId: createPaymentOrder
-      description: Booking owner only. This is a demo simulation and never contacts a payment gateway or
-        collects payment credentials. Reuse a pending simulated order on retry with 200. Reject expired holds.
+      description: Booking owner only. Use Razorpay test mode. Reuse an existing pending order on retry
+        with 200. Keep the secret on the server. Reject expired holds.
       requestBody:
         required: true
         content:
@@ -366,10 +366,7 @@ paths:
                 orderId: order_demo101
                 amountPaise: 81400
                 currency: INR
-                demoMode: true
-                methods:
-                  - UPI
-                  - CARD
+                keyId: rzp_test_example
         '200':
           description: Existing pending order reused
           content:
@@ -381,10 +378,7 @@ paths:
                 orderId: order_demo101
                 amountPaise: 81400
                 currency: INR
-                demoMode: true
-                methods:
-                  - UPI
-                  - CARD
+                keyId: rzp_test_example
         '400':
           $ref: '#/components/responses/INVALID_INPUT'
         '401':
@@ -405,51 +399,36 @@ paths:
     post:
       tags:
         - Payments
-      summary: Process a simulated payment result
+      summary: Verify a captured payment
       operationId: verifyPayment
-      description: Booking owner only. Accept only the method and demo outcome for the server-created order.
-        The backend generates the transaction ID. On success, confirm the booking and mark its seats BOOKED
-        atomically. On failure, leave the booking HELD and issue no ticket. Repeated requests are idempotent.
-        No external payment gateway or real credentials are involved.
+      description: Booking owner only. Map the provider callback fields to the names above. Verify against
+        the stored order, signature, amount, currency and captured payment status. Confirm once and mark
+        seats BOOKED together. Repeat callbacks return the same confirmation. Failed verification never
+        issues a ticket. If payment arrives after expiry, flag it for refund review. Remove the simulated
+        Pay timer.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SimulatedPaymentRequest'
+              $ref: '#/components/schemas/VerifyRequest'
             example:
               bookingId: B101
               orderId: order_demo101
-              paymentMethod: UPI
-              outcome: SUCCESS
+              paymentId: pay_demo101
+              signature: example-only
       responses:
         '200':
-          description: Simulated payment processed
+          description: Verify a captured payment
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaymentResult'
-              examples:
-                successfulDemo:
-                  summary: Simulated success
-                  value:
-                    bookingId: B101
-                    orderId: order_demo101
-                    status: CONFIRMED
-                    transactionId: txn_demo101
-                    paymentMethod: UPI
-                    totalPaise: 81400
-                    message: Demo payment successful.
-                failedDemo:
-                  summary: Simulated decline
-                  value:
-                    bookingId: B101
-                    orderId: order_demo102
-                    status: FAILED
-                    transactionId: txn_demo102
-                    paymentMethod: CARD
-                    totalPaise: 81400
-                    message: Demo payment failed. Start a new attempt to retry.
+                $ref: '#/components/schemas/Confirmation'
+              example:
+                bookingId: B101
+                status: CONFIRMED
+                paymentId: pay_demo101
+                totalPaise: 81400
         '400':
           $ref: '#/components/responses/INVALID_INPUT'
         '401':
@@ -533,8 +512,6 @@ paths:
                 totalPaise: 81400
                 emailStatus: SENT
                 refundStatus: NONE
-                transactionId: txn_demo101
-                paymentMethod: UPI
         '400':
           $ref: '#/components/responses/INVALID_INPUT'
         '401':
@@ -694,8 +671,7 @@ paths:
               example:
                 bookingId: B101
                 status: CANCELLED
-                refundStatus: REFUNDED
-                refundId: refund_demo101
+                refundStatus: PENDING
         '400':
           $ref: '#/components/responses/INVALID_INPUT'
         '401':
@@ -1022,8 +998,7 @@ components:
         - orderId
         - amountPaise
         - currency
-        - demoMode
-        - methods
+        - keyId
       properties:
         bookingId:
           $ref: '#/components/schemas/Id'
@@ -1035,73 +1010,42 @@ components:
           type: string
           enum:
             - INR
-        demoMode:
-          type: boolean
-          enum:
-            - true
-        methods:
-          type: array
-          items:
-            type: string
-            enum:
-              - UPI
-              - CARD
-          minItems: 2
-          maxItems: 2
-          uniqueItems: true
-    SimulatedPaymentRequest:
+        keyId:
+          $ref: '#/components/schemas/Id'
+    VerifyRequest:
       type: object
       required:
         - bookingId
         - orderId
-        - paymentMethod
-        - outcome
+        - paymentId
+        - signature
       properties:
         bookingId:
           $ref: '#/components/schemas/Id'
         orderId:
           $ref: '#/components/schemas/Id'
-        paymentMethod:
+        paymentId:
+          $ref: '#/components/schemas/Id'
+        signature:
           type: string
-          enum:
-            - UPI
-            - CARD
-        outcome:
-          type: string
-          description: Demo-only outcome selector. Never represents a real payment capture.
-          enum:
-            - SUCCESS
-            - FAILURE
-    PaymentResult:
+    Confirmation:
       type: object
       required:
         - bookingId
-        - orderId
         - status
-        - transactionId
-        - paymentMethod
+        - paymentId
         - totalPaise
       properties:
         bookingId:
-          $ref: '#/components/schemas/Id'
-        orderId:
           $ref: '#/components/schemas/Id'
         status:
           type: string
           enum:
             - CONFIRMED
-            - FAILED
-        transactionId:
+        paymentId:
           $ref: '#/components/schemas/Id'
-        paymentMethod:
-          type: string
-          enum:
-            - UPI
-            - CARD
         totalPaise:
           $ref: '#/components/schemas/Paise'
-        message:
-          type: string
     BookingSummary:
       type: object
       required:
@@ -1168,13 +1112,6 @@ components:
             - FAILED
         refundStatus:
           $ref: '#/components/schemas/RefundStatus'
-        transactionId:
-          $ref: '#/components/schemas/Id'
-        paymentMethod:
-          type: string
-          enum:
-            - UPI
-            - CARD
     ValidateRequest:
       type: object
       required:
@@ -1213,8 +1150,6 @@ components:
             - CANCELLED
         refundStatus:
           $ref: '#/components/schemas/RefundStatus'
-        refundId:
-          $ref: '#/components/schemas/Id'
   responses:
     INVALID_INPUT:
       description: Highlight invalid fields

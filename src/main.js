@@ -1,7 +1,8 @@
 import './styles.css';
 import { mountAuth } from './auth/auth.js';
 import { renderFrame } from './scene.js';
-import { loadTrailer, tickScreen } from './screen.js';
+import { positionTrailer } from './trailers.js';
+import { tickScreen } from './screen.js';
 import './seatMap.js';
 
 // Full stylesheet is applied by now: reveal the page behind the loader (critical CSS in index.html hides it until here)
@@ -12,13 +13,12 @@ mountAuth();
 function loop(now) {
   tickScreen(now);
   renderFrame(now);
+  positionTrailer();
   requestAnimationFrame(loop);
 }
 
-loadTrailer().then(() => {
-  requestAnimationFrame(loop);
-  setTimeout(() => document.getElementById('load').classList.add('done'), 400);
-});
+requestAnimationFrame(loop);
+setTimeout(() => document.getElementById('load').classList.add('done'), 400);
 
 // Return to the same movie's showtimes.
 document.querySelector('.back')?.addEventListener('click', () => {

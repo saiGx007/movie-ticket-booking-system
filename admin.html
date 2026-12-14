@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Accounts & bookings · CineBook</title>
+  <link rel="icon" href="./favicon.svg">
+  <link rel="stylesheet" href="./src/admin.css">
+</head>
+<body>
+  <header><a href="./movies.html">← Movies</a><strong>CineBook</strong><div id="auth-root" data-placement="topbar"></div></header>
+  <main>
+    <small>ADMINISTRATION</small>
+    <h1>Accounts & bookings</h1>
+    <p id="message" role="status"></p>
+    <button id="signin" hidden>Sign in</button>
+    <section hidden id="dashboard">
+      <div class="toolbar"><span id="stats"></span><button id="refresh">Refresh</button></div>
+      <div class="columns">
+        <aside>
+          <input id="search" type="search" placeholder="Search name or email" aria-label="Search accounts">
+          <div id="accounts"></div>
+        </aside>
+        <section id="history" aria-live="polite"></section>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./src/admin.js"></script>
+</body>
+</html>

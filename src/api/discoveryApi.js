@@ -21,13 +21,28 @@ export async function getCities() {
   return requireArray(await apiRequest('/cities', { authenticated: false }), 'city');
 }
 
+// The catalogue and checkout share the same local artwork.
+const posters = {
+  M1: 'movie-poster.avif',
+  M25: 'rrr.jpg',
+  M26: 'pushpa-2.jpg',
+  M27: 'kalki.jpg',
+  M10: 'aranya.jpg',
+  M8: 'static.jpg',
+  M3: 'last-ferry.jpg',
+};
+
 export async function getMovies(cityId) {
   if (mocksEnabled) {
     await mockDelay();
     return moviesExample;
   }
   const query = new URLSearchParams({ cityId });
-  return requireArray(await apiRequest(`/movies?${query}`, { authenticated: false }), 'movie');
+  const movies = requireArray(await apiRequest(`/movies?${query}`, { authenticated: false }), 'movie');
+  return movies.map(movie => {
+    const artwork = posters[movie.movieId];
+    return artwork ? { ...movie, poster: './assets/' + artwork } : movie;
+  });
 }
 
 export async function getShows({ movieId, cityId, date }) {

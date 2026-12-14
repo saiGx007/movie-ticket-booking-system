@@ -1,3 +1,4 @@
+import { loadTrailer } from './screen.js';
 import { getUser } from './auth/session.js';
 import { CATS, fmt, seats, rows, state, groupLabel, findGroup, selSeats } from './data.js';
 import { paintSeats, setView, viewStats, cam, layoutOffset, getViewSeat, syncAudience } from './scene.js';
@@ -51,6 +52,7 @@ function escapeHtml(value = '') {
 }
 
 function updateShowContext(show) {
+  if (!state.show) loadTrailer(show);
   state.show = show;
   document.querySelector('.ttl h1').textContent = show.title;
   document.querySelector('.ttl p').textContent = [

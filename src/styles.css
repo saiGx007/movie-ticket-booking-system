@@ -14,6 +14,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #gl{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:grab}
 #gl.drag{cursor:grabbing}
+.cinema-trailer{position:fixed;top:0;left:0;border:0;transform-origin:0 0;pointer-events:none}
+#snd[hidden]{display:none}
+.trailer-link{color:var(--sage);font-size:13px}
 
 /* ---------- left panel (seat map) ---------- */
 #panel{position:fixed;top:16px;left:16px;bottom:16px;width:var(--panel);display:flex;flex-direction:column;

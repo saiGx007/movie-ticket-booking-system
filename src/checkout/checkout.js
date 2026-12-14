@@ -1,3 +1,4 @@
+import QRCode from 'qrcode';
 import { fallbackPoster } from '../poster.js';
 import { getMovies } from '../api/discoveryApi.js';
 import { getBooking, getBookingPdf, getBookingQr } from '../api/bookingApi.js';
@@ -23,7 +24,6 @@ const state = {
   expired: false,
   paymentVerified: false,
   paymentResult: null,
-  paymentMethod: 'demo_upi',
   verificationPending: null,
   verificationPromise: null,
   qrUrl: '',
@@ -153,20 +153,14 @@ function renderHold() {
 function setPaymentControls() {
   const canPay = Boolean(holdRecord && state.booking?.status === 'HELD'
     && !state.expired && !state.busy && !state.verificationPending);
-  const disableDemoInputs = state.busy || state.paymentVerified || state.expired
-    || Boolean(state.verificationPending);
   $('pay-button').disabled = !canPay;
   $('pay-button').textContent = state.busy
-    ? 'Processing demo payment…'
+    ? 'Processing…'
     : state.expired
       ? 'Reservation expired'
-      : 'Simulate demo payment';
+      : 'Pay securely';
   $('pay-button').setAttribute('aria-busy', String(state.busy));
   $('retry-verification').hidden = !state.verificationPending || state.busy || state.paymentVerified;
-  document.querySelectorAll('[data-payment-id]').forEach(button => {
-    button.disabled = disableDemoInputs;
-  });
-  $('demo-outcome').disabled = disableDemoInputs;
 }
 
 async function refreshSeatAvailability() {
@@ -182,6 +176,7 @@ async function refreshSeatAvailability() {
 function expireHold() {
   if (state.expired) return;
   state.expired = true;
+  $('payment-dialog').close('expired');
   clearActiveHold();
   if (state.countdownStop) state.countdownStop();
   $('hold-warning').hidden = true;
@@ -313,9 +308,9 @@ async function completeVerification(request) {
       }
     })
     .catch(error => {
-      if (error instanceof ApiError && error.status === 400 && request.signature === 'demo_failure') {
+      if (error instanceof ApiError && error.status === 400) {
         state.verificationPending = null;
-        setNotice('Demo payment declined. Choose a successful outcome and retry before the hold expires.', 'error');
+        setNotice('Demo payment declined. Retry before the hold expires.', 'error');
         return;
       }
       if (error instanceof ApiError && error.status === 410) {
@@ -346,7 +341,8 @@ async function completeVerification(request) {
 function renderConfirmedPending(confirmation) {
   $('checkout-layout').hidden = true;
   $('success-panel').hidden = false;
-  $('page-title').textContent = 'Payment confirmed';
+  window.scrollTo(0, 0);
+  $('page-title').textContent = 'Payment completed';
   $('page-intro').textContent = 'The backend confirmed this demo transaction. Booking details are still loading.';
   $('success-reference').textContent = confirmation.bookingId;
   $('success-seats').textContent = holdRecord?.hold.seatIds.join(', ') || 'See booking details';
@@ -372,6 +368,33 @@ async function retryConfirmedDetails() {
     setTicketNotice(`Booking details are still unavailable. ${error.message}`, 'error');
     $('retry-booking-details').hidden = false;
   }
+}
+
+async function showPaymentQr(order) {
+  const dialog = $('payment-dialog');
+  $('payment-amount').textContent = money(order.amountPaise);
+  // Plain text only. This is neither a UPI payment URI nor an admission ticket.
+  await QRCode.toCanvas($('payment-qr'), 'CineBook demo only · ' + order.orderId, {
+    width: 256, margin: 4, color: { dark: '#0a2119', light: '#ffffff' },
+  });
+  if (state.expired) return false;
+  dialog.returnValue = '';
+  $('payment-seconds').textContent = '10';
+  $('payment-progress').value = 10;
+  dialog.showModal();
+  return new Promise(resolve => {
+    const end = performance.now() + 10000;
+    const timer = window.setInterval(() => {
+      const left = Math.max(0, (end - performance.now()) / 1000);
+      $('payment-seconds').textContent = Math.ceil(left);
+      $('payment-progress').value = left;
+      if (!left) dialog.close('complete');
+    }, 100);
+    dialog.addEventListener('close', () => {
+      window.clearInterval(timer);
+      resolve(dialog.returnValue === 'complete');
+    }, { once: true });
+  });
 }
 
 async function openPayment() {
@@ -404,14 +427,21 @@ async function openPayment() {
       throw new Error('The demo order does not match the server-calculated booking total.');
     }
     state.order = order;
+    const proceed = await showPaymentQr(order);
+    if (!proceed || state.expired || holdExpired(holdRecord.hold)) {
+      state.busy = false;
+      $('payment-processing').hidden = true;
+      if (holdExpired(holdRecord.hold)) expireHold();
+      setPaymentControls();
+      return;
+    }
     state.verificationPending = {
       bookingId,
       orderId: order.orderId,
-      paymentId: state.paymentMethod,
-      signature: $('demo-outcome').value,
+      paymentId: 'demo_upi',
+      signature: 'demo_success',
     };
-    setNotice('Processing your demo payment with the booking service.');
-    await new Promise(resolve => window.setTimeout(resolve, 600));
+    setNotice('Confirming payment…');
     await completeVerification(state.verificationPending);
   } catch (error) {
     state.busy = false;
@@ -430,7 +460,8 @@ async function openPayment() {
 function showSuccess(booking) {
   $('checkout-layout').hidden = true;
   $('success-panel').hidden = false;
-  $('page-title').textContent = 'Your booking is confirmed';
+  window.scrollTo(0, 0);
+  $('page-title').textContent = 'Payment completed';
   $('page-intro').textContent = 'Keep your booking reference and ticket QR ready for your visit.';
   $('success-reference').textContent = booking.bookingId;
   $('success-seats').textContent = booking.seatIds.join(', ');
@@ -461,7 +492,7 @@ async function loadQr() {
     $('ticket-qr').src = state.qrUrl;
     $('large-qr').src = state.qrUrl;
     $('ticket-qr-container').hidden = false;
-    setTicketNotice('Your backend-generated ticket QR is ready.', 'success');
+    setTicketNotice('Your ticket QR is ready.', 'success');
   } catch (error) {
     setTicketNotice(`Ticket QR could not be loaded. ${error.message}`, 'error');
     $('retry-qr').hidden = false;
@@ -515,25 +546,6 @@ function closeQrDialog() {
 $('pay-button').addEventListener('click', openPayment);
 $('retry-verification').addEventListener('click', async () => {
   if (state.verificationPending) await completeVerification(state.verificationPending);
-});
-document.querySelectorAll('[data-payment-id]').forEach(button => {
-  button.addEventListener('click', () => {
-    if (state.busy || state.expired || state.paymentVerified) return;
-    state.paymentMethod = button.dataset.paymentId;
-    document.querySelectorAll('[data-payment-id]').forEach(option => {
-      const selected = option === button;
-      option.classList.toggle('is-selected', selected);
-      option.setAttribute('aria-pressed', String(selected));
-    });
-    const isUpi = state.paymentMethod === 'demo_upi';
-    $('upi-panel').hidden = !isUpi;
-    $('card-panel').hidden = isUpi;
-    if (!isUpi) {
-      const cardType = state.paymentMethod === 'demo_debit' ? 'DEBIT' : 'CREDIT';
-      $('card-type-title').textContent = `FICTIONAL ${cardType} CARD`;
-      $('card-type-label').textContent = cardType;
-    }
-  });
 });
 $('retry-booking').addEventListener('click', loadBookingDetails);
 $('retry-booking-details').addEventListener('click', retryConfirmedDetails);

@@ -1,3 +1,4 @@
+import { playTrailer } from './trailers.js';
 import * as THREE from 'three';
 import { SCR, screenCanvas, sctx, screenTex, screenLight } from './scene.js';
 
@@ -30,12 +31,16 @@ let video = null;
 // Sound: browsers only autoplay muted video, so audio starts on the first click of this button
 const SND_ON = '<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/>';
 const SND_OFF = '<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M16 9l5 6M21 9l-5 6"/>';
-document.getElementById('snd').addEventListener('click', () => {
-  if (!video) return;
-  const on = video.muted;
-  video.muted = !on; video.volume = 0.8;
-  if (on) video.play().catch(() => {});
-  const b = document.getElementById('snd');
+const sound = document.getElementById('snd');
+sound.hidden = true;
+sound.addEventListener('click', () => {
+  const b = sound;
+  const on = b.getAttribute('aria-pressed') !== 'true';
+  if (video) {
+    video.muted = !on;
+    video.volume = 0.8;
+    if (on) video.play().catch(() => {});
+  }
   b.setAttribute('aria-pressed', String(on));
   b.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on');
   b.querySelector('svg').innerHTML = on ? SND_ON : SND_OFF;
@@ -73,13 +78,24 @@ function showsFrames(v) {
   });
 }
 
-export async function loadTrailer() {
+export async function loadTrailer(show) {
+  if (show.movieId !== 'M1') {
+    sctx.fillStyle = '#09100e';
+    sctx.fillRect(0, 0, screenCanvas.width, screenCanvas.height);
+    sctx.fillStyle = '#eef3f0';
+    sctx.font = 'bold 62px Georgia';
+    sctx.textAlign = 'center';
+    sctx.fillText(show.title, 640, 380, 1160);
+    screenTex.needsUpdate = true;
+    playTrailer(show, sound);
+    return;
+  }
   // primary source: a trailer video (muted so browsers allow autoplay)
   for (const path of VIDEO_SOURCES) {
     const v = await tryVideo(path);
     if (!v) continue;
     try { await v.play(); } catch (e) { continue; } // autoplay blocked: try the next one
-    if (await showsFrames(v)) { video = v; return; }
+    if (await showsFrames(v)) { video = v; sound.hidden = false; return; }
     v.pause(); v.removeAttribute('src'); v.load();     // plays but never paints a picture: drop it
   }
   const url = `${import.meta.env.BASE_URL}assets/doom.gif`;

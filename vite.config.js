@@ -9,6 +9,7 @@ export default defineConfig({
         shows: 'shows.html',
         movies: 'movies.html',
         checkout: 'checkout.html',
+        admin: 'admin.html',
         bookings: 'bookings.html',
         staffValidation: 'staff-validation.html',
       },

@@ -2,7 +2,7 @@
 
 Choose a movie and showtime, preview the view from a seat in a live Three.js cinema, and reserve seats with a five-minute hold. Spring Boot stores accounts, seat allocations and tickets in PostgreSQL. All payments and refunds are simulated.
 
-Sharan developed the Java backend and Sai Ganesh developed the Vite frontend. The seat preview builds on **Bhavya Chaurasia’s** MIT-licensed [Immersive ticket booking experience](https://immersive-ticket-booking-experience.vercel.app/).
+Sharan developed the Java backend and Sai Ganesh developed the Vite frontend. 
 
 ## Run locally on Windows
 

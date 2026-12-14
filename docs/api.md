@@ -2,7 +2,7 @@
 
 The primary API contract is [docs/openapi.yml](openapi.yml). This guide explains the business rules and examples.
 
-Proposed agreement for Sharan (Spring Boot and PostgreSQL) and Sai Ganesh (Vite and Three.js). These examples describe the planned API. They do not start a server.
+The examples use illustrative IDs. Select an upcoming show and use its actual identifiers for live requests.
 
 ## Shared rules
 
@@ -239,7 +239,7 @@ Signed in · 201 · hold.json
 - Match the current checkout rounding in `src/seatMap.js`. Round the 6% fee to whole rupees, then round 18% of that fee to whole rupees. Example ₹760 + ₹46 + ₹8 = ₹814. These are demo rules.
 - Concurrent requests for F9 must yield one success and one 409 SEAT_UNAVAILABLE. Never accept totals from the browser.
 
-## 4. Test payments
+## 4. Simulated payments
 
 ### `POST /payments/order`
 
@@ -258,14 +258,14 @@ Owner · 201 · order.json
 ```json
 {
   "bookingId": "B101",
-  "orderId": "order_demo101",
+  "orderId": "order_demo_784f2120-c40c-4ed4-8586-4817316c482f",
   "amountPaise": 81400,
   "currency": "INR",
-  "keyId": "rzp_test_example"
+  "keyId": "demo_only"
 }
 ```
 
-Use Razorpay test mode. Reuse an existing pending order on retry with 200. Keep the secret on the server. Reject expired holds.
+Simulated only. No money moves. New orders return 201, retries reuse the order with 200. Expired holds return 410.
 
 ### `POST /payments/verify`
 
@@ -276,9 +276,9 @@ Owner · 200 · verify.json
 ```json
 {
   "bookingId": "B101",
-  "orderId": "order_demo101",
-  "paymentId": "pay_demo101",
-  "signature": "example-only"
+  "orderId": "order_demo_784f2120-c40c-4ed4-8586-4817316c482f",
+  "paymentId": "demo_upi",
+  "signature": "demo_success"
 }
 ```
 
@@ -288,12 +288,12 @@ Owner · 200 · verify.json
 {
   "bookingId": "B101",
   "status": "CONFIRMED",
-  "paymentId": "pay_demo101",
+  "paymentId": "pay_demo_3b0ddbca-e88d-44ea-a7f1-f115d7349e87",
   "totalPaise": 81400
 }
 ```
 
-Map the provider callback fields to the names above. Verify against the stored order, signature, amount, currency and captured payment status. Confirm once and mark seats BOOKED together. Repeat callbacks return the same confirmation. Failed verification never issues a ticket. If payment arrives after expiry, flag it for refund review. Remove the simulated Pay timer.
+Use paymentId for demo_upi, demo_debit or demo_credit and signature for demo_success or demo_failure. Never send real credentials. The server checks ownership, order and hold expiry. A decline returns 400 INVALID_INPUT and permits retry until expiry (410). Success confirms the booking and marks seats BOOKED atomically. Response paymentId is a server-generated transaction ID. Repeating success returns the same confirmation.
 
 ## 5. My bookings and tickets
 
@@ -353,7 +353,7 @@ Booking states are HELD, EXPIRED, CONFIRMED and CANCELLED. Email states are PEND
 
 Owner · 200
 
-Return image/png with a real scannable QR containing only an opaque ticket code. Fetch as a blob with the auth header. Replace the decorative QR. Only confirmed tickets are valid.
+Return image/png with a real scannable QR containing only an opaque ticket code. Fetch as a blob with the auth header. Only confirmed tickets are valid.
 
 ### `GET /bookings/{id}/pdf`
 
@@ -405,7 +405,7 @@ No request body. Allow cancellation of confirmed bookings before showtime. Relea
 }
 ```
 
-Refund states are NONE, PENDING, REFUNDED and FAILED. Only show a completed refund after confirmation.
+Refunds are simulated. The background worker completes pending refunds without moving funds. Refund states are NONE, PENDING, REFUNDED and FAILED. Only show a completed refund after confirmation.
 
 ## 6. Shared errors · error.json
 
@@ -433,8 +433,6 @@ All errors include code and message. Only seat conflicts need seatIds.
 | 410 | HOLD_EXPIRED | Start a new hold |
 | 500 | INTERNAL_ERROR | Show a retry option |
 
-## 7. Before merging
+## 7. Live testing
 
-- [ ] Sharan checks the paths, totals, expiry and sample IDs.
-- [ ] Sai Ganesh adds the named JSON response examples in `docs/examples/` and checks F9 and F10 on the 3D map. Git will track that folder after files are added.
-- [ ] Both trace C1 → M1 → S101 → F9 and F10 → B101 → payment → QR → cancellation. Agree on any field changes in this PR before starting the separate auth branches.
+Use the [local startup and demo instructions](../README.md) and the [response examples](examples/). Test competing holds in separate browser sessions.

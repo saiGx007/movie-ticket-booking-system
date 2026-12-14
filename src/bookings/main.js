@@ -259,6 +259,9 @@ async function openDetails(bookingId) {
 
 function openCancelConfirmation(booking) {
   state.cancelTarget = booking;
+  $('cancel-title').textContent = 'Cancel this booking?';
+  $('cancel-description').textContent = 'This will cancel your confirmed reservation and invalidate its ticket.';
+  document.querySelector('[data-close-cancel]').textContent = 'Keep booking';
   state.cancelPending = false;
   $('cancel-summary').innerHTML = `
     <div><b>${escapeHtml(booking.title)}</b> · ${escapeHtml(showDate(booking.startsAt))}</div>
@@ -289,6 +292,9 @@ async function confirmCancellation() {
       throw new Error('The cancellation response does not match the shared API contract.');
     }
     button.textContent = 'Booking cancelled';
+    $('cancel-title').textContent = 'Booking cancelled';
+    $('cancel-description').textContent = 'Your seats have been released and the ticket is no longer valid.';
+    document.querySelector('[data-close-cancel]').textContent = 'Close';
     state.bookings = state.bookings.map(item => item.bookingId === booking.bookingId
       ? { ...item, status: 'CANCELLED' }
       : item);

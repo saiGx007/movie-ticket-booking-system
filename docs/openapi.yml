@@ -344,8 +344,7 @@ paths:
         - Payments
       summary: Create or reuse a test payment order
       operationId: createPaymentOrder
-      description: Booking owner only. Use Razorpay test mode. Reuse an existing pending order on retry
-        with 200. Keep the secret on the server. Reject expired holds.
+      description: Booking owner only. Simulated only. No money moves. New orders return 201, retries reuse the order with 200. Expired holds return 410.
       requestBody:
         required: true
         content:
@@ -363,10 +362,10 @@ paths:
                 $ref: '#/components/schemas/PaymentOrder'
               example:
                 bookingId: B101
-                orderId: order_demo101
+                orderId: order_demo_784f2120-c40c-4ed4-8586-4817316c482f
                 amountPaise: 81400
                 currency: INR
-                keyId: rzp_test_example
+                keyId: demo_only
         '200':
           description: Existing pending order reused
           content:
@@ -375,10 +374,10 @@ paths:
                 $ref: '#/components/schemas/PaymentOrder'
               example:
                 bookingId: B101
-                orderId: order_demo101
+                orderId: order_demo_784f2120-c40c-4ed4-8586-4817316c482f
                 amountPaise: 81400
                 currency: INR
-                keyId: rzp_test_example
+                keyId: demo_only
         '400':
           $ref: '#/components/responses/INVALID_INPUT'
         '401':
@@ -399,13 +398,9 @@ paths:
     post:
       tags:
         - Payments
-      summary: Verify a captured payment
+      summary: Simulate payment
       operationId: verifyPayment
-      description: Booking owner only. Map the provider callback fields to the names above. Verify against
-        the stored order, signature, amount, currency and captured payment status. Confirm once and mark
-        seats BOOKED together. Repeat callbacks return the same confirmation. Failed verification never
-        issues a ticket. If payment arrives after expiry, flag it for refund review. Remove the simulated
-        Pay timer.
+      description: Booking owner only. Use paymentId for demo_upi, demo_debit or demo_credit and signature for demo_success or demo_failure. Never send real credentials. The server checks ownership, order and hold expiry. A decline returns 400 INVALID_INPUT and permits retry until expiry (410). Success confirms the booking and marks seats BOOKED atomically. Response paymentId is a server-generated transaction ID. Repeating success returns the same confirmation.
       requestBody:
         required: true
         content:
@@ -414,12 +409,12 @@ paths:
               $ref: '#/components/schemas/VerifyRequest'
             example:
               bookingId: B101
-              orderId: order_demo101
-              paymentId: pay_demo101
-              signature: example-only
+              orderId: order_demo_784f2120-c40c-4ed4-8586-4817316c482f
+              paymentId: demo_upi
+              signature: demo_success
       responses:
         '200':
-          description: Verify a captured payment
+          description: Simulate payment
           content:
             application/json:
               schema:
@@ -427,7 +422,7 @@ paths:
               example:
                 bookingId: B101
                 status: CONFIRMED
-                paymentId: pay_demo101
+                paymentId: pay_demo_3b0ddbca-e88d-44ea-a7f1-f115d7349e87
                 totalPaise: 81400
         '400':
           $ref: '#/components/responses/INVALID_INPUT'
@@ -653,7 +648,7 @@ paths:
 
 
 
-        Refund states are NONE, PENDING, REFUNDED and FAILED. Only show a completed refund after confirmation.
+        Refunds are simulated. The background worker completes pending refunds without moving funds. Refund states are NONE, PENDING, REFUNDED and FAILED. Only show a completed refund after confirmation.
       parameters:
         - name: id
           in: path
@@ -1011,7 +1006,8 @@ components:
           enum:
             - INR
         keyId:
-          $ref: '#/components/schemas/Id'
+          type: string
+          enum: [demo_only]
     VerifyRequest:
       type: object
       required:
@@ -1025,9 +1021,11 @@ components:
         orderId:
           $ref: '#/components/schemas/Id'
         paymentId:
-          $ref: '#/components/schemas/Id'
+          type: string
+          enum: [demo_upi, demo_debit, demo_credit]
         signature:
           type: string
+          enum: [demo_success, demo_failure]
     Confirmation:
       type: object
       required:

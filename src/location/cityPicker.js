@@ -87,6 +87,22 @@ function geolocationMessage(error) {
   return 'Location is unavailable. Choose a city manually.';
 }
 
+// Approximate city centres for local demos without reverse geocoding.
+// Restrict matches to nearby supported cities, never send coordinates off-device.
+function nearbyCity({ latitude, longitude }) {
+  const centres = {
+    Hyderabad: [17.385, 78.487], Mumbai: [19.076, 72.878],
+    Bengaluru: [12.972, 77.595], Chennai: [13.083, 80.271],
+    Delhi: [28.614, 77.209], Pune: [18.52, 73.857], Kolkata: [22.573, 88.364],
+  };
+  return cities.find(({ name }) => {
+    const centre = centres[name];
+    if (!centre) return false;
+    const east = (longitude - centre[1]) * Math.cos(latitude * Math.PI / 180);
+    return Math.hypot(latitude - centre[0], east) * 111 <= 35;
+  });
+}
+
 function locate() {
   if (!navigator.geolocation) {
     setStatus('This browser does not support location. Choose a city from the list.', 'error');
@@ -99,7 +115,9 @@ function locate() {
   navigator.geolocation.getCurrentPosition(async position => {
     try {
       if (!reverseGeocodingUrl) {
-        setStatus('Location lookup is not configured. Choose a city from the list.', 'error');
+        const city = nearbyCity(position.coords);
+        if (city) chooseCity(city);
+        else setStatus('No supported city nearby. Choose a city from the list.', 'error');
         return;
       }
 

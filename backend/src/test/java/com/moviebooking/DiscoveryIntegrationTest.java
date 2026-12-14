@@ -23,6 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(useMainMethod = SpringBootTest.UseMainMethod.ALWAYS)
 @AutoConfigureMockMvc
+@org.springframework.test.annotation.DirtiesContext
 @Testcontainers
 class DiscoveryIntegrationTest {
     @Container

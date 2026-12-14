@@ -1,4 +1,4 @@
-# Movie Booking authentication and discovery
+# Movie Booking backend
 
 Use Java 17 with java.exe on PATH and Docker Desktop running Linux containers. Start in Windows PowerShell. Check that java -version reports 17. No global Maven installation is needed.
 
@@ -32,7 +32,7 @@ Run `.\mvnw.cmd clean verify` in backend/. Testcontainers starts disposable Post
 
 ## Try Swagger
 
-Open [Swagger UI](http://localhost:8080/swagger-ui.html). The [OpenAPI endpoint](http://localhost:8080/v3/api-docs) uses the shared contract filtered to the three authentication and four discovery paths. Expand an operation, select **Try it out**, then **Execute**.
+Open [Swagger UI](http://localhost:8080/swagger-ui.html). The [OpenAPI endpoint](http://localhost:8080/v3/api-docs) uses the shared contract for all 16 Phase 1 operations. Expand an operation, select **Try it out**, then **Execute**.
 
 ### POST /api/auth/signup
 
@@ -95,7 +95,58 @@ $map.seats.Count
 $map.seats | Where-Object { $_.seatId -in "F9","F10" }
 ```
 
-The Mumbai Aurora Cinemas Screen 1 show at 20:30 starts with F9 and F10 available. Use the returned showId. Seat labels such as F9 are scoped to the screen, and availability is stored separately per show. The current endpoints only read availability. They do not reserve seats.
+The Mumbai Aurora Cinemas Screen 1 show at 20:30 starts with F9 and F10 available. Use the returned showId. Seat labels such as F9 are scoped to the screen, and availability is stored separately per show. Discovery reads availability. Use the authenticated hold endpoint to reserve seats.
+
+## Checkout and tickets
+
+V4 adds booking history, current seat allocations, payment references, tickets, refunds and confirmation delivery. Existing PostgreSQL data and the first three migrations are retained. Restart the backend after editing the ignored backend/.env. Never place provider secrets in Vite variables or source control.
+
+### Demo payments only
+
+Open [the demo checkout](http://localhost:8080/demo/checkout.html) and sign in with an existing Movie Booking account. Register through Swagger first if needed. The standalone page can create a five-minute hold on tomorrow's Mumbai programme. To use an existing hold, open /demo/checkout.html?bookingId=YOUR_BOOKING_ID and sign in as its owner. Do not put tokens in the URL.
+
+Choose the fixed fictional UPI, debit or credit option. Select a decline to test retry, or approval to create a real database booking with QR and PDF. No bank or payment network is contacted. Do not enter financial credentials. These simulated tickets are for development only. The UI and server do not require payment keys.
+
+#### Client integration
+
+1. POST /api/bookings/hold with showId and seatIds. Use expiresAt for the countdown. A 409 indicates conflicting seats. A 410 requires a new hold.
+2. POST /api/payments/order with bookingId. The returned keyId is the literal demo_only. Use the stored orderId, server amountPaise and currency. Retry returns the same pending order.
+3. POST /api/payments/verify with the existing four string fields. In this simulation the request paymentId is a fixed method selector and signature is a scenario selector. Both are allowlisted. They carry no payment credentials or cryptographic proof. The response paymentId is a server-generated transaction identifier. Never treat this simulator as evidence of a financial payment.
+
+```json
+{"bookingId":"B101","orderId":"order_demo_101","paymentId":"demo_upi","signature":"demo_success"}
+```
+
+Methods are demo_upi, demo_debit and demo_credit. Scenarios are demo_success and demo_failure. A decline returns HTTP 400 INVALID_INPUT and the original hold can be retried before expiry. Success returns HTTP 200 with CONFIRMED, a pay_demo_ transaction ID and totalPaise. Repeated approvals return the original confirmation. Unconfigured, legacy or non-demo orders cannot be used.
+
+4. GET /api/bookings/me lists history. GET /api/bookings/{id} includes emailStatus and refundStatus. Authenticated owners download /api/bookings/{id}/qr and /api/bookings/{id}/pdf as binary responses. Staff can validate the opaque QR ticket code.
+5. POST /api/bookings/{id}/cancel without a request body before showtime. The ticket becomes invalid and the seats are released immediately. A scheduled worker completes the simulated refund for demo transactions only, typically within five seconds. REFUNDED here means a local database transition only.
+
+### Confirmation mail
+
+Set SMTP_HOST, SMTP_PORT (default 587), SMTP_USERNAME, SMTP_PASSWORD and SMTP_FROM to a verified sender and its authenticated STARTTLS submission account. Quote-free values in .env are loaded as Java properties. Use process environment variables for credentials with special characters. A separate scheduled worker claims committed confirmation records and sends HTML with the PDF attached. Missing SMTP configuration logs a warning and delivery becomes FAILED. Booking confirmation remains valid. SENT indicates SMTP acceptance. A process crash after claim requires manual reconciliation before any resend.
+
+### Development staff account
+
+On a private development database only, register a separate test account with your own credentials. Open the local PostgreSQL console from backend/.
+
+```powershell
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
+Enter these commands in psql, supplying the exact normalized test email when prompted. Verify that one row changed.
+
+```sql
+\prompt 'Local staff email? ' staff_email
+UPDATE users SET role = 'STAFF' WHERE email = :'staff_email' RETURNING id, role;
+```
+
+Authenticate as that user and POST /api/tickets/validate with the decoded ticketCode. Validation consults the current database role. Repeated scans of a confirmed ticket remain valid and update the last validation timestamp. Revoke the development role in the same psql session after testing.
+
+```sql
+UPDATE users SET role = 'USER' WHERE email = :'staff_email';
+\q
+```
 
 ## Optional application image
 

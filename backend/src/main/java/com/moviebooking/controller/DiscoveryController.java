@@ -2,6 +2,7 @@ package com.moviebooking.controller;
 
 import com.moviebooking.dto.Discovery.*;
 import com.moviebooking.service.DiscoveryService;
+import com.moviebooking.service.HoldExpiry;
 import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDate;
 import java.util.List;
@@ -13,7 +14,10 @@ import org.springframework.web.bind.annotation.*;
 public class DiscoveryController {
     private final DiscoveryService discovery;
 
-    public DiscoveryController(DiscoveryService discovery) {
+    private final HoldExpiry expiry;
+
+    public DiscoveryController(DiscoveryService discovery, HoldExpiry expiry) {
+        this.expiry = expiry;
         this.discovery = discovery;
     }
 
@@ -36,6 +40,7 @@ public class DiscoveryController {
 
     @GetMapping("/shows/{showId}/seats")
     public SeatMap getShowSeats(@PathVariable @NotBlank String showId) {
+        expiry.clean();
         return discovery.seatMap(showId);
     }
 }

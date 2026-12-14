@@ -7,6 +7,15 @@ import org.springframework.web.context.request.WebRequest;
 
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+    @ExceptionHandler(CheckoutException.class)
+    ResponseEntity<?> checkout(CheckoutException ex) {
+        if (!ex.seats.isEmpty()) {
+            return ResponseEntity.status(ex.status).body(java.util.Map.of(
+                    "code", ex.code, "message", ex.getMessage(), "seatIds", ex.seats));
+        }
+        return ResponseEntity.status(ex.status).body(new ApiError(ex.code, ex.getMessage()));
+    }
+
     @ExceptionHandler(ShowNotFoundException.class)
     ResponseEntity<ApiError> missingShow() {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError("SHOW_NOT_FOUND", "Show not found."));

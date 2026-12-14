@@ -1,4 +1,4 @@
-# Movie Booking authentication
+# Movie Booking backend
 
 Use Java 17 with java.exe on PATH and Docker Desktop running Linux containers. Start in Windows PowerShell. Check that java -version reports 17. No global Maven installation is needed.
 
@@ -32,7 +32,24 @@ Run `.\mvnw.cmd clean verify` in backend/. Testcontainers starts disposable Post
 
 ## Try Swagger
 
-Open [Swagger UI](http://localhost:8080/swagger-ui.html). The [OpenAPI endpoint](http://localhost:8080/v3/api-docs) uses the shared contract filtered to authentication paths. Expand an operation, select **Try it out**, then **Execute**.
+Open [Swagger UI](http://localhost:8080/swagger-ui.html). The [OpenAPI endpoint](http://localhost:8080/v3/api-docs) uses the shared contract for the currently implemented authentication, booking, payment, and ticket paths. Expand an operation, select **Try it out**, then **Execute**.
+
+## Booking and simulated payment demo
+
+Flyway creates a demo show `S101` and its complete 158-seat map. The booking endpoints implement
+five-minute holds, server-calculated totals, simulated payments, persistent seat confirmation,
+backend-generated QR/PDF tickets, ownership checks, and simulated cancellation refunds.
+
+The payment API never contacts a gateway and does not accept or store UPI or card credentials.
+`POST /api/payments/order` creates a pending demo order. `POST /api/payments/verify` accepts only
+the order ID, `UPI` or `CARD`, and a demo `SUCCESS` or `FAILURE` outcome. On success the backend
+generates the transaction ID and atomically confirms the booking and marks seats BOOKED. A failure
+leaves the hold active and creates no ticket. Canceling a confirmed future show records a backend
+demo refund; repeating the cancellation does not create another refund.
+
+Sign-up always creates a `USER`. Ticket validation requires a `STAFF` role assigned by an
+administrator; it is not selectable in a sign-up request. CORS exposes `Content-Disposition` so
+the frontend can use the generated PDF filename.
 
 ### POST /api/auth/signup
 

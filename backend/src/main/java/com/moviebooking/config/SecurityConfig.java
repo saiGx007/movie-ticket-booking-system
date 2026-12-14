@@ -8,6 +8,7 @@ import java.util.*;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -55,6 +56,7 @@ public class SecurityConfig {
         cors.setAllowedOrigins(List.of(origin));
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         cors.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
+        cors.setExposedHeaders(List.of("Content-Disposition"));
 
         AuthenticationEntryPoint unauthorized = (request, response, error) -> {
             response.setStatus(401);
@@ -68,6 +70,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a.requestMatchers("/api/auth/signup", "/api/auth/login",
                                 "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/error").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/shows/*/seats").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(unauthorized))
                 .oauth2ResourceServer(o -> o.jwt(j -> j.decoder(decoder))

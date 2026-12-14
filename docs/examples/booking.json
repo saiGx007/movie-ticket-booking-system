@@ -12,5 +12,7 @@
   "status": "CONFIRMED",
   "totalPaise": 81400,
   "emailStatus": "SENT",
-  "refundStatus": "NONE"
+  "refundStatus": "NONE",
+  "transactionId": "txn_demo101",
+  "paymentMethod": "UPI"
 }

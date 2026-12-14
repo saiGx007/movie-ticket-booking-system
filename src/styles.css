@@ -45,6 +45,10 @@ body.preview #panel{transform:translateX(calc(-100% - 40px));opacity:0;pointer-e
 .screen svg{width:100%;height:24px;display:block}
 .screen span{position:absolute;left:0;right:0;top:20px;text-align:center;font-size:9px;letter-spacing:.5em;color:var(--dim)}
 .screen:after{content:"";position:absolute;left:5%;right:5%;top:6px;height:60px;background:radial-gradient(60% 100% at 50% 0,rgba(140,220,140,.12),transparent);pointer-events:none}
+.seat-status-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:0 4px 12px}
+.seat-status{color:var(--mute);font-size:11px;line-height:1.45}
+.seat-retry{flex:0 0 auto;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:#fff;font-size:11px}
+.seat-retry:hover{border-color:var(--acc)}
 .cat{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:600;letter-spacing:.1em;color:var(--mute);text-transform:uppercase;margin:14px 4px 8px;padding-bottom:6px;border-bottom:1px dashed rgba(255,255,255,.07)}
 .cat b{color:#ddd;font-weight:700}
 .row{display:flex;align-items:center;gap:0;margin:5px 0;justify-content:center}

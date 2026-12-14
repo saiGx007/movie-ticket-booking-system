@@ -1,7 +1,10 @@
-import { CATS, fmt, seats, rows, state, rnd, reseed, TIMES, groupLabel, findGroup, selSeats } from './data.js';
-import { paintSeats, setView, viewStats, cam, layoutOffset, getViewSeat } from './scene.js';
+import { CATS, fmt, seats, rows, state, rnd, reseed, groupLabel, findGroup, selSeats } from './data.js';
+import { paintSeats, setView, viewStats, cam, layoutOffset, getViewSeat, syncAudience } from './scene.js';
 import { ApiError } from './api/client.js';
+import { getShowSeatMap } from './api/discoveryApi.js';
+import { mocksEnabled } from './api/authApi.js';
 import { isAuthenticated, openAuthDialog, verifyCurrentSession } from './auth/auth.js';
+import { formatShowDateTime, formatShowTime } from './shows/data.js';
 
 // Seat grid, selection, preview strip, suggestions, mini-map and checkout.
 
@@ -10,8 +13,153 @@ const $ = id => document.getElementById(id);
 const searchParams = new URLSearchParams(window.location.search);
 const suggestedSeatParams = searchParams.getAll('seats');
 state.showId = searchParams.get('show')?.trim() || null;
+state.show = null;
+const seatMapStatus = $('seatStatus');
+const cityName = searchParams.get('city') || readSavedCityName();
+const showArea = searchParams.get('area');
 let checkoutValidationPending = false;
 let checkoutResumePending = false;
+
+function readSavedCityName() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('movie-ticket-city') || 'null');
+    return typeof saved?.name === 'string' ? saved.name : '';
+  } catch (error) {
+    console.warn('Could not read the selected city.', error);
+    return '';
+  }
+}
+
+function seatPrice(seat) {
+  return Number.isFinite(seat.price) ? seat.price : CATS[seat.cat].price;
+}
+
+function escapeHtml(value = '') {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
+}
+
+function updateShowContext(show) {
+  state.show = show;
+  document.querySelector('.ttl h1').textContent = show.title;
+  document.querySelector('.ttl p').textContent = [
+    show.theatre,
+    showArea,
+    show.screen,
+    cityName,
+  ].filter(Boolean).join(' · ');
+  document.querySelector('.tag').textContent = show.format;
+  document.querySelector('.dpill b').textContent = formatShowDateTime(show.startsAt);
+  document.querySelector('#pv .pvtop h2').textContent = show.title;
+  document.title = `${show.title} — Select seats`;
+  $('times').innerHTML = `<span class="time on">${escapeHtml(formatShowTime(show))}<small>${escapeHtml(show.format)} · ${escapeHtml(show.lang)}</small></span>`;
+}
+
+function validateSeatMap(data) {
+  if (!data || data.showId !== state.showId || !Array.isArray(data.seats)) {
+    throw new Error('The seat map response does not match the selected show.');
+  }
+  if (![data.movieId, data.title, data.theatre, data.screen, data.cityId, data.startsAt, data.format, data.lang]
+    .every(value => typeof value === 'string' && value.length > 0)) {
+    throw new Error('The show details response is incomplete.');
+  }
+
+  const records = new Map();
+  for (const record of data.seats) {
+    if (!record || typeof record.seatId !== 'string') {
+      throw new Error('The seat map contains a malformed seat entry.');
+    }
+    const seat = seats.find(item => item.id === record.seatId);
+    if (!seat || records.has(record.seatId)) {
+      throw new Error(`The seat map contains an invalid or duplicate seat ID: ${record.seatId}.`);
+    }
+    if (record.category !== seat.cat) {
+      throw new Error(`The category for seat ${record.seatId} does not match the theatre layout.`);
+    }
+    if (!Number.isInteger(record.pricePaise) || record.pricePaise !== CATS[seat.cat].price * 100) {
+      throw new Error(`The price for seat ${record.seatId} does not match the theatre layout.`);
+    }
+    if (!['AVAILABLE', 'HELD', 'BOOKED'].includes(record.status)) {
+      throw new Error(`Seat ${record.seatId} has an unsupported availability status.`);
+    }
+    records.set(record.seatId, record);
+  }
+
+  if (!mocksEnabled && records.size !== seats.length) {
+    throw new Error(`The live seat map must include all ${seats.length} seats.`);
+  }
+  if (!records.size) throw new Error('The seat map did not include any seats.');
+
+  return records;
+}
+
+function applySeatMap(data) {
+  const records = validateSeatMap(data);
+  seats.forEach(seat => {
+    const record = records.get(seat.id);
+    seat.status = record?.status || 'UNAVAILABLE';
+    seat.taken = seat.status !== 'AVAILABLE';
+    seat.price = record ? record.pricePaise / 100 : CATS[seat.cat].price;
+  });
+  state.sel = [];
+  state.hoverGroup = null;
+  updateShowContext(data);
+  syncAudience();
+  seatMapStatus.textContent = 'Seat availability is up to date.';
+  $('retrySeatMap').hidden = true;
+}
+
+async function loadSeatMap() {
+  $('retrySeatMap').hidden = true;
+  if (!state.showId) {
+    seatMapStatus.textContent = 'Choose a showtime before selecting seats.';
+    document.querySelector('.ttl h1').textContent = 'Select a showtime';
+    document.querySelector('.ttl p').textContent = 'Return to showtimes to choose a movie and session.';
+    document.querySelector('.tag').textContent = '';
+    document.querySelector('.dpill b').textContent = 'No show selected';
+    document.querySelector('#pv .pvtop h2').textContent = 'Select a showtime';
+    $('times').replaceChildren();
+    $('maphelp').textContent = 'No showtime selected. Return to showtimes to choose one.';
+    render();
+    return;
+  }
+
+  seatMapStatus.textContent = 'Loading live seat availability…';
+  $('maphelp').textContent = `Loading seats for show ${state.showId}.`;
+  try {
+    const data = await getShowSeatMap(state.showId);
+    applySeatMap(data);
+    restoreSuggestedSeats();
+    render();
+    if (state.sel.length) setView(selSeats());
+    $('maphelp').textContent = 'Seat map. Use the arrow keys to move between available seats and Enter to select.';
+  } catch (error) {
+    seats.forEach(seat => {
+      seat.status = 'UNAVAILABLE';
+      seat.taken = true;
+    });
+    state.sel = [];
+    syncAudience();
+    render();
+    seatMapStatus.textContent = `Seat availability could not be loaded. ${error.message}`;
+    $('retrySeatMap').hidden = false;
+    document.querySelector('.ttl h1').textContent = 'Show unavailable';
+    document.querySelector('.ttl p').textContent = 'Show details could not be verified.';
+    document.querySelector('.tag').textContent = '';
+    document.querySelector('.dpill b').textContent = 'Availability unavailable';
+    document.querySelector('#pv .pvtop h2').textContent = 'Show unavailable';
+    $('times').replaceChildren();
+    document.title = 'Show unavailable — Select seats';
+    $('maphelp').textContent = 'Seat selection is disabled because availability could not be verified.';
+    console.error('Show seat map request failed.', error);
+  }
+}
+$('retrySeatMap').addEventListener('click', loadSeatMap);
 
 window.addEventListener('auth:authenticated', () => {
   if (!checkoutResumePending) return;
@@ -19,15 +167,6 @@ window.addEventListener('auth:authenticated', () => {
   openSheet();
 });
 window.addEventListener('auth:cancelled', () => { checkoutResumePending = false; });
-
-$('times').innerHTML = TIMES.map(([t, f, fill], i) => `<button class="time ${i===2?'on':''} ${fill?'fill':''}" data-i="${i}">${t}<small>${fill?'FILLING FAST':f}</small></button>`).join('');
-$('times').onclick = e => { const b = e.target.closest('.time'); if (!b) return; document.querySelectorAll('.time').forEach(x => x.classList.toggle('on', x === b)); state.timeI = +b.dataset.i; reshuffle(); };
-function reshuffle() {
-  reseed(7 + state.timeI * 7);
-  seats.forEach(s => { const c = 1 - Math.min(1, Math.abs(s.x)/6); s.taken = rnd() < (0.1 + c*0.4 + (s.rec?0.15:0)); });
-  seats.forEach(s => delete s.best);
-  state.sel = []; state.hoverGroup = null; render(); setView(null);
-}
 
 // seat map
 // "Bestseller": free seats with the top view scores (centre of the sweet-spot rows)
@@ -43,7 +182,7 @@ function seatBtn(s, selSet, hovSet, strip=false) {
   const sel = selSet.has(s.id);
   const cls = ['s']; if (s.rec) cls.push('rec'); if (s.taken) cls.push('t'); else if (s.best) cls.push('best');
   if (sel) cls.push('sel'); else if (hovSet.has(s.id)) cls.push('h');
-  const label = `Row ${s.row.id} seat ${s.num}, ${CATS[s.cat].name} ${fmt(CATS[s.cat].price)}, ${s.taken ? 'sold' : 'available'}${s.best && !s.taken ? ', bestseller' : ''}${sel ? ', selected' : ''}`;
+  const label = `Row ${s.row.id} seat ${s.num}, ${CATS[s.cat].name} ${fmt(seatPrice(s))}, ${s.status === 'AVAILABLE' ? 'available' : s.status.toLowerCase()}${s.best && !s.taken ? ', bestseller' : ''}${sel ? ', selected' : ''}`;
   const tab = strip ? '' : ` tabindex="${s.id === focusId ? 0 : -1}"`;
   return `<button class="${cls.join(' ')}" data-id="${s.id}"${tab}${s.taken ? ' aria-disabled="true"' : ''} aria-pressed="${sel}" aria-label="${label}">${s.taken ? XICON : (sel || strip ? s.num : '')}</button>`;
 }
@@ -53,7 +192,7 @@ function rowHtml(row, selSet, hovSet, extra='', strip=false) {
 }
 function renderMap() {
   markBest();
-  if (!focusId || !seats.find(s => s.id === focusId)) focusId = state.sel[0] || seats.find(s => !s.taken).id;
+  if (!focusId || !seats.find(s => s.id === focusId)) focusId = state.sel[0] || seats.find(s => !s.taken)?.id || seats[0].id;
   const selSet = new Set(state.sel), hovSet = new Set((state.hoverGroup||[]).map(s => s.id));
   let html = '', last = '';
   rows.forEach(row => {
@@ -96,9 +235,9 @@ $('rUp').onclick = () => scrollStripTo(stripRow - 1);
 $('rDn').onclick = () => scrollStripTo(stripRow + 1);
 function renderSummary() {
   const ss = selSeats();
-  const total = ss.reduce((a, s) => a + CATS[s.cat].price, 0);
+  const total = ss.reduce((a, s) => a + seatPrice(s), 0);
   const html = ss.length
-    ? `<span><b>Row ${ss[0].row.id}</b> <span class="m">· Seats ${ss.map(s=>s.num).join('–')}</span></span><span class="m">${ss.length} × ${fmt(CATS[ss[0].cat].price)}</span>`
+    ? `<span><b>Row ${ss[0].row.id}</b> <span class="m">· Seats ${ss.map(s=>s.num).join('–')}</span></span><span class="m">${ss.length} × ${fmt(seatPrice(ss[0]))}</span>`
     : `<span class="m">Select ${state.tickets} seat${state.tickets>1?'s':''} — hover to preview the view</span><span></span>`;
   $('sum').innerHTML = html; $('sum2').innerHTML = html;
   const label = ss.length ? `Book seats · ${fmt(total)}` : 'Book seats';
@@ -106,7 +245,7 @@ function renderSummary() {
   $('bBook').disabled = $('bBook2').disabled = checkoutValidationPending || ss.length !== state.tickets;
   $('bBook').setAttribute('aria-busy', String(checkoutValidationPending));
   $('bBook2').setAttribute('aria-busy', String(checkoutValidationPending));
-  $('pvsub').textContent = `Fri 18 Dec · ${TIMES[state.timeI][0]} · Audi 3${ss.length ? ' · ' + groupLabel(ss) : ''}`;
+  $('pvsub').textContent = `${state.show ? formatShowDateTime(state.show.startsAt) : 'Select a showtime'}${state.show ? ` · ${state.show.screen}` : ''}${ss.length ? ' · ' + groupLabel(ss) : ''}`;
 }
 function renderSteppers() {
   const html = `<button data-d="-1" aria-label="Fewer">−</button><span>${state.tickets} ticket${state.tickets>1?'s':''}</span><button data-d="1" aria-label="More">+</button>`;
@@ -158,7 +297,7 @@ $('panel').addEventListener('transitionend', drawMini);
 function allGroups() {
   const seen = new Set(), out = [];
   seats.forEach(s => { const g = findGroup(s); if (!g || seen.has(g[0].id)) return; seen.add(g[0].id);
-    out.push({ g, st: viewStats(g), price: CATS[g[0].cat].price }); });
+    out.push({ g, st: viewStats(g), price: seatPrice(g[0]) }); });
   return out;
 }
 function bestGroup() {
@@ -174,7 +313,7 @@ function suggestion(arr) {
   const c = allGroups().filter(o => o.st.score >= Math.max(cur.score + 15, 75));
   if (!c.length) return null;
   c.sort((a, b) => (a.price - b.price) || (b.st.score - a.st.score));
-  return { ...c[0], cur, extra: c[0].price - CATS[arr[0].cat].price };
+  return { ...c[0], cur, extra: c[0].price - seatPrice(arr[0]) };
 }
 function renderBest() {
   const b = bestGroup(), btn = $('bBest');
@@ -255,9 +394,8 @@ function restoreSuggestedSeats() {
   state.sel = suggested.map(seat => seat.id);
   focusId = state.sel[0];
 }
-restoreSuggestedSeats();
 render();
-if (state.sel.length) setView(selSeats());
+loadSeatMap();
 
 // stepper
 document.addEventListener('click', e => {
@@ -283,7 +421,7 @@ function onSeatHover(e) {
   if (g) g.forEach(q => document.querySelectorAll(`[data-id="${q.id}"]`).forEach(el => !el.classList.contains('sel') && el.classList.add('h')));
   const r = b.getBoundingClientRect();
   tip.style.left = r.left + r.width/2 + 'px'; tip.style.top = r.top + 'px';
-  tip.innerHTML = g ? `${groupLabel(g)}<small>${fmt(CATS[s.cat].price * g.length)}</small>` : `No ${state.tickets} seats together here`;
+  tip.innerHTML = g ? `${groupLabel(g)}<small>${fmt(seatPrice(s) * g.length)}</small>` : `No ${state.tickets} seats together here`;
   tip.style.opacity = 1;
   paintSeats();
   // hover only highlights in the zoomed-out view; camera moves on selection
@@ -298,7 +436,7 @@ function onSeatLeave(e) {
 function onSeatClick(e) {
   const b = e.target.closest('.s'); if (!b) return;
   const s = seats.find(q => q.id === b.dataset.id);
-  if (s.taken) { toast(`Row ${s.row.id} seat ${s.num} is sold`); return; }
+  if (s.taken) { toast(`Row ${s.row.id} seat ${s.num} is ${s.status.toLowerCase()}`); return; }
   if (state.sel.includes(s.id)) { selectGroup(null); return; }
   const g = findGroup(s); if (!g) { toast(`No ${state.tickets} seats together there`); return; }
   selectGroup(g);
@@ -358,7 +496,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('sheet').clas
 // checkout
 async function openSheet() {
   if (checkoutValidationPending) return;
-  if (!selSeats().length) return;
+  if (!selSeats().length || !state.show) return;
   if (!isAuthenticated()) {
     checkoutResumePending = true;
     openAuthDialog('login', 'Sign in to continue. Your selected seats will stay here.');
@@ -397,13 +535,13 @@ async function openSheet() {
 
   const ss = selSeats();
   if (!ss.length) return;
-  const sub = ss.reduce((a, s) => a + CATS[s.cat].price, 0);
+  const sub = ss.reduce((a, s) => a + seatPrice(s), 0);
   const fee = Math.round(sub * 0.06), gst = Math.round(fee * 0.18);
   $('sheet').dataset.showId = state.showId || '';
   $('card').innerHTML = `
     <div style="position:relative"><h3>Review booking</h3><button class="x" onclick="closeSheet()" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <p class="sub">Review your selected seats before proceeding.</p>
-    <div class="mini"><img src="${import.meta.env.BASE_URL}assets/doom.gif" alt=""><div><b>Avengers: Doomsday · IMAX 3D</b><p>Fri 18 Dec · 08:30 PM · Audi 3</p><p>${CATS[ss[0].cat].name} · ${groupLabel(ss)}</p></div></div>
+    <div class="mini"><img src="${import.meta.env.BASE_URL}assets/doom.gif" alt=""><div><b>${escapeHtml(state.show.title)} · ${escapeHtml(state.show.format)}</b><p>${escapeHtml(formatShowDateTime(state.show.startsAt))}</p><p>${escapeHtml(state.show.theatre)} · ${escapeHtml(state.show.screen)}</p><p>${CATS[ss[0].cat].name} · ${groupLabel(ss)}</p></div></div>
     <div class="ln"><span>${ss.length} × ${CATS[ss[0].cat].name} ticket</span><span>${fmt(sub)}</span></div>
     <div class="ln"><span>Convenience fee</span><span>${fmt(fee)}</span></div>
     <div class="ln"><span>GST on fee (18%)</span><span>${fmt(gst)}</span></div>
@@ -434,7 +572,7 @@ function showTicket(ss, total) {
     <p class="sub">Show this at the entrance</p>
     <div class="perf"></div>
     <div class="ln" style="margin-top:14px"><span>${groupLabel(ss)}</span><span>${CATS[ss[0].cat].name}</span></div>
-    <div class="ln"><span>Fri 18 Dec · 08:30 PM</span><span>Audi 3</span></div>
+    <div class="ln"><span>${escapeHtml(formatShowDateTime(state.show.startsAt))}</span><span>${escapeHtml(state.show.screen)}</span></div>
     <div class="ln tot"><span>Paid</span><span>${fmt(total)}</span></div>
     <button class="bt pri" onclick="closeSheet(true)">Done</button></div>`;
 }
@@ -442,6 +580,6 @@ window.closeSheet = (done) => {
   $('sheet').classList.remove('on');
   if (done === true) { ss_markSold(); }
 };
-function ss_markSold() { selSeats().forEach(s => s.taken = true); state.sel = []; render(); setView(null); if (state.mode === 'preview') exitPreview(); }
+function ss_markSold() { selSeats().forEach(s => { s.taken = true; s.status = 'BOOKED'; }); state.sel = []; syncAudience(); render(); setView(null); if (state.mode === 'preview') exitPreview(); }
 $('bBook').onclick = openSheet; $('bBook2').onclick = openSheet;
 $('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };

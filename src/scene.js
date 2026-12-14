@@ -270,23 +270,36 @@ function paintSeats() {
 }
 paintSeats();
 
-/* ---------- audience silhouettes in sold seats ---------- */
-{
-  const torso = new RoundedBoxGeometry(0.42, 0.55, 0.26, 3, 0.12);
-  const headG = new THREE.SphereGeometry(0.11, 16, 12);
-  const pm = new THREE.MeshStandardMaterial({ color:0x0d0d10, roughness:0.85 });
-  const sold = seats.filter(s => s.taken && rnd() < 0.75);
-  const tI = inst(torso, pm, sold.length), hI = inst(headG, pm, sold.length);
-  sold.forEach((s, i) => {
-    const lean = (rnd() - 0.5) * 0.12, sh = 0.94 + rnd() * 0.14;
-    const off = s.rec ? 0.05 : 0;
-    base.compose(v3.set(s.x, s.y, s.z), q.setFromEuler(eul.set(0, s.yaw + lean, 0)), one);
-    local.compose(v3.set(0, 0.84*sh + off, 0.12), q.setFromEuler(eul.set(0.1, 0, lean)), v3.clone().set(1, sh, 1));
-    out.multiplyMatrices(base, local); tI.setMatrixAt(i, out);
-    local.compose(v3.set(lean*0.4, 1.26*sh + off, 0.08), q.identity(), one);
-    out.multiplyMatrices(base, local); hI.setMatrixAt(i, out);
+/* ---------- audience silhouettes in unavailable seats ---------- */
+const audienceTorso = new RoundedBoxGeometry(0.42, 0.55, 0.26, 3, 0.12);
+const audienceHead = new THREE.SphereGeometry(0.11, 16, 12);
+const audienceMaterial = new THREE.MeshStandardMaterial({ color:0x0d0d10, roughness:0.85 });
+const audienceTorsoInstances = inst(audienceTorso, audienceMaterial, seats.length);
+const audienceHeadInstances = inst(audienceHead, audienceMaterial, seats.length);
+
+export function syncAudience() {
+  const unavailable = seats.filter(seat => seat.taken);
+  unavailable.forEach((seat, index) => {
+    const lean = (rnd() - 0.5) * 0.12;
+    const height = 0.94 + rnd() * 0.14;
+    const offset = seat.rec ? 0.05 : 0;
+    base.compose(v3.set(seat.x, seat.y, seat.z), q.setFromEuler(eul.set(0, seat.yaw + lean, 0)), one);
+    local.compose(v3.set(0, 0.84 * height + offset, 0.12), q.setFromEuler(eul.set(0.1, 0, lean)), v3.clone().set(1, height, 1));
+    out.multiplyMatrices(base, local);
+    audienceTorsoInstances.setMatrixAt(index, out);
+    local.compose(v3.set(lean * 0.4, 1.26 * height + offset, 0.08), q.identity(), one);
+    out.multiplyMatrices(base, local);
+    audienceHeadInstances.setMatrixAt(index, out);
   });
+  audienceTorsoInstances.count = unavailable.length;
+  audienceHeadInstances.count = unavailable.length;
+  audienceTorsoInstances.instanceMatrix.needsUpdate = true;
+  audienceHeadInstances.instanceMatrix.needsUpdate = true;
+  audienceTorsoInstances.computeBoundingSphere();
+  audienceHeadInstances.computeBoundingSphere();
 }
+
+syncAudience();
 
 /* ---------- post-processing ---------- */
 // multisampled target: the composer bypasses the canvas' own antialiasing, so add MSAA here

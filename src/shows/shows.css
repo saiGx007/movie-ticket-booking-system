@@ -240,3 +240,42 @@ a{color:inherit;text-decoration:none}
   .panel .periods{display:flex}
   .panel .period{height:40px;padding:0 13px;font-size:14px}
 }
+
+.cin-head{display:flex;align-items:center;gap:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.cin-info{min-width:0;flex:1}
+.cin-info h3{font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.cin-info p,.filter-note{font-size:13px;color:var(--mute);margin-top:4px;line-height:1.45}
+.chips.col .chip{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:100%;gap:10px;overflow-wrap:anywhere}
+.chip[aria-pressed="true"]{background:#eef1ef;color:#0b0c0c;border-color:#eef1ef}
+.filter-note{margin-top:12px}
+.menu button.on{color:#fff;font-weight:600}
+.show-skeleton{height:150px;border-radius:var(--r);border:1px solid var(--line);background:linear-gradient(100deg,var(--card) 30%,#202321 45%,var(--card) 60%);background-size:200% 100%;animation:showShimmer 1.4s ease infinite}
+.retry{margin-top:14px;padding:10px 16px;border:1px solid var(--line2);border-radius:999px;color:#fff}
+.retry:hover{border-color:var(--acc-t)}
+.empty h3{color:#fff;font-size:18px;margin-bottom:8px}
+.empty p{line-height:1.55}
+.empty .retry{margin-top:14px}
+.results [aria-busy="true"]{pointer-events:none}
+.time span{display:block;color:var(--dim);font-size:11px;margin-top:3px}
+.city{min-width:0}
+.city span{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes showShimmer{to{background-position-x:-200%}}
+@media (prefers-reduced-motion:reduce){.show-skeleton{animation:none}}
+
+@media (max-width:360px){
+  .crumb{font-size:0;gap:0}
+  .crumb svg{width:20px;height:20px}
+  .city{max-width:126px;padding:0 8px;gap:5px}
+  .city span{max-width:68px}
+  .top-actions{gap:6px;min-width:0}
+  .hero{grid-template-columns:82px minmax(0,1fr);gap:12px}
+  .poster{width:82px}
+  .info h1{font-size:24px;overflow-wrap:anywhere}
+  .sub{font-size:13px}
+  .meta{gap:6px;font-size:12px}
+  .bar{gap:6px}
+  .seg button{height:38px;padding:0 9px;font-size:12px}
+  .filterbtn{width:42px;height:42px;flex:0 0 42px}
+  .cin{padding:14px}
+  .time{min-width:0;padding:9px 10px}
+}

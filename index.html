@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Avengers: Doomsday — Select seats</title>
+<title>Select seats — CineBook</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <meta name="description" content="An immersive cinema seat-booking prototype: pick seats and see the real view from them in a 3D hall before you pay." />
@@ -34,16 +34,16 @@
     <div class="top">
       <button class="back" aria-label="Back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></button>
       <div class="ttl">
-        <h1>Avengers: Doomsday</h1>
-        <p>Aurora Cinemas · Lower Parel · Audi 3</p>
+        <h1>Loading show details…</h1>
+        <p>Loading theatre and screen information…</p>
       </div>
-      <span class="tag">UA16+</span>
+      <span class="tag"></span>
     </div>
     <div class="meta">
-      <div class="dpill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>Fri, 18 Dec</b></div>
+      <div class="dpill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>Loading showtime…</b></div>
       <div class="stepper sm" id="stepC"></div>
     </div>
-    <div class="chips" id="times"></div>
+      <div class="chips" id="times"></div>
   </div>
 
   <div class="mapwrap" id="mapwrap">
@@ -51,9 +51,10 @@
       <svg viewBox="0 0 300 24" preserveAspectRatio="none"><path d="M2 20 Q150 -6 298 20" fill="none" stroke="#9a9aa6" stroke-width="2.4" stroke-linecap="round"/></svg>
       <span>SCREEN THIS WAY</span>
     </div>
+    <div class="seat-status-row"><p class="seat-status" id="seatStatus" role="status" aria-live="polite">Loading live seat availability…</p><button class="seat-retry" id="retrySeatMap" type="button" hidden>Retry</button></div>
     <p class="sr" id="maphelp">Seat map. Use the arrow keys to move between seats and Enter to select.</p>
     <div id="map" role="group" aria-label="Seats" aria-describedby="maphelp"></div>
-    <div class="legend"><span><i></i>Available</span><span><i class="lb"></i>Bestseller</span><span><i class="lt"></i>Sold</span><span><i class="ly"></i>Selected</span></div>
+    <div class="legend"><span><i></i>Available</span><span><i class="lb"></i>Bestseller</span><span><i class="lt"></i>Unavailable</span><span><i class="ly"></i>Selected</span></div>
   </div>
   <div id="mini" aria-label="Seat map overview"><canvas id="miniC"></canvas><div id="miniV"></div></div>
 
@@ -74,7 +75,7 @@
 <!-- Immersive preview overlay -->
 <div id="pv">
   <div class="pvtop">
-    <div><h2>Avengers: Doomsday</h2><p id="pvsub"></p></div>
+    <div><h2>Loading show details…</h2><p id="pvsub"></p></div>
     <div class="stepper ia" id="stepB"></div>
   </div>
   <div class="look" id="look">Drag to look around</div>
@@ -95,7 +96,6 @@
 
 <div class="tip" id="tip"></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="sheet"><div class="card" id="card"></div></div>
 
 <script type="module" src="./src/main.js"></script>
 </body>

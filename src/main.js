@@ -20,5 +20,10 @@ loadTrailer().then(() => {
   setTimeout(() => document.getElementById('load').classList.add('done'), 400);
 });
 
-// Back arrow → showtimes listing
-document.querySelector('.back')?.addEventListener('click', () => { location.href = './shows.html'; });
+// Return to the same movie's showtimes.
+document.querySelector('.back')?.addEventListener('click', () => {
+  const destination = new URL('./shows.html', location.href);
+  const movieId = new URLSearchParams(location.search).get('movie');
+  if (movieId) destination.searchParams.set('movie', movieId);
+  location.href = destination;
+});

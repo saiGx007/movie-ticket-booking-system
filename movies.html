@@ -17,13 +17,19 @@
       <button><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>New releases</button>
       <button><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg>Cinemas</button>
     </nav>
-    <div id="auth-root" data-placement="topbar"></div>
+    <div class="top-actions">
+      <button class="city-trigger" id="city" type="button" aria-label="Choose city">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        <span data-city-name>Choose city</span>
+      </button>
+      <div id="auth-root" data-placement="topbar"></div>
+    </div>
   </header>
 
   <header class="intro">
     <div>
-      <p class="eyebrow">Pick a movie, we'll find the seats</p>
-      <h1>Movies in Mumbai <em>today.</em></h1>
+      <p class="eyebrow">Pick a movie playing in <span id="city-label">your city</span></p>
+      <h1>Movies in <span id="city-label-title">your city</span> <em>today.</em></h1>
     </div>
     <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search movies" aria-label="Search movies" /></label>
   </header>

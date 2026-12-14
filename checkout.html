@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Review your CineBook reservation and complete a simulated demo payment." />
+  <title>Checkout — CineBook</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/checkout/checkout.css" />
+</head>
+<body class="commerce-page">
+  <header class="commerce-nav">
+    <a class="brand" href="./movies.html" aria-label="CineBook home">CINEBOOK</a>
+    <nav aria-label="Account navigation">
+      <a href="./movies.html">Movies</a>
+      <a href="./bookings.html">My bookings</a>
+      <div id="auth-root" data-placement="topbar"></div>
+    </nav>
+  </header>
+
+  <main class="checkout-shell">
+    <div class="checkout-heading">
+      <p class="eyebrow">YOUR CINEMA NIGHT</p>
+      <h1 id="page-title">Review your booking</h1>
+      <p class="intro" id="page-intro">Your seats are reserved temporarily while you complete payment.</p>
+    </div>
+
+    <p class="checkout-status" id="checkout-status" role="status" aria-live="polite">Loading your reservation…</p>
+    <button class="secondary-button retry-button" id="retry-booking" type="button" hidden>Retry booking details</button>
+
+    <section class="checkout-layout" id="checkout-layout" aria-label="Checkout details" hidden>
+      <article class="film-card">
+        <div class="film-poster"><img id="movie-poster" src="./assets/movie-poster.avif" alt="" /></div>
+        <div class="film-copy">
+          <p class="eyebrow">NOW SHOWING</p>
+          <h2 id="movie-title"></h2>
+          <p id="show-format"></p>
+          <div class="film-rule"></div>
+          <p id="theatre-name"></p>
+          <p id="show-screen"></p>
+          <p id="show-date"></p>
+        </div>
+      </article>
+
+      <section class="checkout-card" aria-labelledby="review-title">
+        <div class="card-heading">
+          <div>
+            <p class="eyebrow">RESERVATION <span id="booking-reference"></span></p>
+            <h2 id="review-title">Review and pay</h2>
+          </div>
+          <div class="countdown-block">
+            <span>TIME LEFT</span>
+            <b id="hold-countdown" aria-label="Time remaining">--:--</b>
+          </div>
+        </div>
+
+        <p class="hold-warning" id="hold-warning" hidden>Less than one minute remains. Complete payment now.</p>
+
+        <div class="seat-review">
+          <div><span class="eyebrow">YOUR SEATS</span><b id="selected-seats"></b></div>
+          <span id="ticket-count"></span>
+          <span class="category-pill" id="ticket-category"></span>
+        </div>
+
+        <dl class="price-breakdown">
+          <div><dt>Tickets</dt><dd id="subtotal"></dd></div>
+          <div><dt>Convenience fee</dt><dd id="convenience-fee"></dd></div>
+          <div><dt>GST on fee</dt><dd id="gst"></dd></div>
+          <div class="total"><dt>Total payable</dt><dd id="total"></dd></div>
+        </dl>
+
+        <div class="payment-note demo-payment-note">
+          <span aria-hidden="true">DEMO</span>
+          <p><strong>Demo Payment — No real money involved.</strong> No real payment details are requested or sent.</p>
+        </div>
+        <div class="payment-methods" id="payment-methods" role="group" aria-label="Choose a simulated payment method">
+          <button class="method-option is-selected" type="button" data-payment-id="demo_upi" aria-pressed="true">Demo UPI</button>
+          <button class="method-option" type="button" data-payment-id="demo_debit" aria-pressed="false">Demo Debit Card</button>
+          <button class="method-option" type="button" data-payment-id="demo_credit" aria-pressed="false">Demo Credit Card</button>
+        </div>
+        <section class="demo-payment-panel" id="upi-panel" aria-label="Demo UPI payment">
+          <span class="demo-panel-kicker">DEMO UPI WALLET</span>
+          <b class="demo-upi-id">CineBook Demo</b>
+          <p>No UPI ID, PIN, or payment details are needed. This selection only simulates the result.</p>
+        </section>
+        <section class="demo-payment-panel demo-card-panel" id="card-panel" aria-label="Fictional demo card" hidden>
+          <span class="demo-panel-kicker" id="card-type-title">FICTIONAL DEBIT CARD</span>
+          <div class="demo-card-face" aria-hidden="true">
+            <span>CINEBOOK DEMO</span>
+            <b>•••• &nbsp;•••• &nbsp;•••• &nbsp;0000</b>
+            <span id="card-type-label">DEBIT</span>
+          </div>
+          <p>Fictional display only. No card number, expiry, CVV, or PIN is collected.</p>
+        </section>
+        <label class="demo-outcome-label" for="demo-outcome">Simulated payment outcome</label>
+        <select id="demo-outcome">
+          <option value="demo_success">Simulate successful payment</option>
+          <option value="demo_failure">Simulate failed payment</option>
+        </select>
+        <div class="payment-processing" id="payment-processing" role="status" aria-live="polite" hidden>
+          <span class="processing-spinner" aria-hidden="true"></span>
+          <span>Processing demo payment with the booking service…</span>
+        </div>
+        <p class="checkout-status compact" id="attempt-transaction" role="status" aria-live="polite"></p>
+        <button class="primary-button" id="pay-button" type="button" disabled>Loading reservation…</button>
+        <button class="secondary-button retry-button" id="retry-verification" type="button" hidden>Retry demo result</button>
+        <a class="back-link" id="back-to-seats" href="./movies.html">Back to seat selection</a>
+      </section>
+    </section>
+
+    <section class="success-card" id="success-panel" aria-live="polite" hidden>
+      <div class="success-mark" aria-hidden="true"><span></span></div>
+      <p class="eyebrow">THE SHOW IS YOURS</p>
+      <h2>Booking confirmed</h2>
+      <p class="success-intro">Your payment has been confirmed by the booking service.</p>
+      <div class="success-details">
+        <p><span>Booking reference</span><b id="success-reference"></b></p>
+        <p><span>Seats</span><b id="success-seats"></b></p>
+        <p><span>Total paid</span><b id="success-total"></b></p>
+        <p><span>Backend payment ID</span><b id="success-transaction"></b></p>
+        <p><span>Email confirmation</span><b id="email-status"></b></p>
+      </div>
+      <div class="ticket-qr" id="ticket-qr-container" hidden>
+        <img id="ticket-qr" alt="Backend-generated ticket QR code" />
+        <button class="secondary-button" id="enlarge-qr" type="button">View larger QR</button>
+      </div>
+      <button class="secondary-button" id="retry-qr" type="button" hidden>Retry loading QR code</button>
+      <p class="checkout-status compact" id="ticket-status" role="status" aria-live="polite"></p>
+      <button class="secondary-button" id="retry-booking-details" type="button" hidden>Retry booking details</button>
+      <div class="success-actions">
+        <button class="secondary-button" id="download-pdf" type="button">Download PDF ticket</button>
+        <a class="primary-button as-link" href="./bookings.html">View my bookings</a>
+        <a class="back-link" href="./movies.html">Back to movies</a>
+      </div>
+    </section>
+  </main>
+
+  <div class="qr-overlay" id="qr-overlay" hidden>
+    <section class="qr-dialog" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+      <button class="dialog-close" id="close-qr" type="button" aria-label="Close QR code">×</button>
+      <p class="eyebrow">YOUR TICKET</p>
+      <h2 id="qr-title">Show this code at the entrance</h2>
+      <img id="large-qr" alt="Backend-generated scannable ticket QR code" />
+    </section>
+  </div>
+
+  <script type="module" src="./src/checkout/checkout.js"></script>
+</body>
+</html>

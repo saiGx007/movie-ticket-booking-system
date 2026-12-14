@@ -1,10 +1,17 @@
 import { defineConfig } from 'vite';
 
-// Three pages: movie listing → showtimes → seat selection
+// Emit each public discovery, booking, and staff entry point.
 export default defineConfig({
   build: {
     rollupOptions: {
-      input: { main: 'index.html', shows: 'shows.html', movies: 'movies.html' },
+      input: {
+        main: 'index.html',
+        shows: 'shows.html',
+        movies: 'movies.html',
+        checkout: 'checkout.html',
+        bookings: 'bookings.html',
+        staffValidation: 'staff-validation.html',
+      },
     },
   },
 });

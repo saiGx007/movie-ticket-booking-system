@@ -1,5 +1,6 @@
 import { CATS, fmt, seats, rows, state, rnd, reseed, TIMES, groupLabel, findGroup, selSeats } from './data.js';
 import { paintSeats, setView, viewStats, cam, layoutOffset, getViewSeat } from './scene.js';
+import { isAuthenticated, openAuthDialog } from './auth/auth.js';
 
 // Seat grid, selection, preview strip, suggestions, mini-map and checkout.
 
@@ -316,6 +317,10 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('sheet').clas
 // checkout
 function openSheet() {
   const ss = selSeats(); if (!ss.length) return;
+  if (!isAuthenticated()) {
+    openAuthDialog('login', 'Sign in to continue. Your selected seats will stay here.');
+    return;
+  }
   const sub = ss.reduce((a, s) => a + CATS[s.cat].price, 0);
   const fee = Math.round(sub * 0.06), gst = Math.round(fee * 0.18);
   $('card').innerHTML = `

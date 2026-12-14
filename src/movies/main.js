@@ -1,4 +1,7 @@
 import './movies.css';
+import { mountAuth } from '../auth/auth.js';
+
+mountAuth();
 
 // The featured film links into the booking flow; the rest fill out a realistic
 // listing (fictional titles with designed typographic posters) and aren't clickable.

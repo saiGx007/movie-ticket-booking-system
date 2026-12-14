@@ -1,10 +1,12 @@
 import './styles.css';
+import { mountAuth } from './auth/auth.js';
 import { renderFrame } from './scene.js';
 import { loadTrailer, tickScreen } from './screen.js';
 import './seatMap.js';
 
 // Full stylesheet is applied by now: reveal the page behind the loader (critical CSS in index.html hides it until here)
 document.body.classList.add('styled');
+mountAuth();
 
 // One loop drives both the trailer texture and the 3D render.
 function loop(now) {

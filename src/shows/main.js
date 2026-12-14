@@ -1,6 +1,9 @@
 import './shows.css';
+import { mountAuth } from '../auth/auth.js';
 import { MOVIE, CINEMAS, FORMATS, LANGUAGES, PERIODS, TODAY, OPEN, DEFAULT_DATE, FEATURED,
          showsFor, fmtTime, fmt, periodOf, bestSeats, freeCount, roomLabel } from './data.js';
+
+mountAuth();
 
 const $ = id => document.getElementById(id);
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

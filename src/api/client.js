@@ -78,7 +78,7 @@ export async function apiBinaryRequest(path, { expectedContentType, ...options }
     throw new TypeError('An expected binary response content type is required.');
   }
 
-  const response = await sendRequest(path, { ...options, accept: expectedContentType });
+  const response = await sendRequest(path, { ...options, accept: expectedContentType + ', application/json' });
   const contentType = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
   if (contentType !== expectedContentType.toLowerCase()) {
     throw new ApiError(response.status, 'INVALID_RESPONSE', `The server did not return ${expectedContentType}.`);

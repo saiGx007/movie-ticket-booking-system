@@ -1,3 +1,4 @@
+import { fallbackPoster } from '../poster.js';
 import { getMovies, getShows } from '../api/discoveryApi.js';
 import { mountCityPicker } from '../location/cityPicker.js';
 import { mountAuth } from '../auth/auth.js';
@@ -84,10 +85,10 @@ function updateMovie(movie) {
 
   const poster = $('#posterImage');
   poster.alt = movie ? `${movie.title} poster` : '';
-  poster.src = movie?.poster || './assets/movie-poster.avif';
+  poster.src = movie?.poster || fallbackPoster(movie?.title);
   poster.onerror = () => {
     poster.onerror = null;
-    poster.src = './assets/movie-poster.avif';
+    poster.src = fallbackPoster(movie?.title);
   };
   playMovieAnimation(movie);
 }

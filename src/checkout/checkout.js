@@ -1,3 +1,5 @@
+import { fallbackPoster } from '../poster.js';
+import { getMovies } from '../api/discoveryApi.js';
 import { getBooking, getBookingPdf, getBookingQr } from '../api/bookingApi.js';
 import { createPaymentOrder, simulatePayment } from '../api/paymentApi.js';
 import { getShowSeatMap } from '../api/discoveryApi.js';
@@ -120,6 +122,18 @@ function renderHold() {
   $('convenience-fee').textContent = money(hold.feePaise);
   $('gst').textContent = money(hold.gstPaise);
   $('total').textContent = money(hold.totalPaise);
+  const poster = $('movie-poster');
+  poster.src = fallbackPoster(context.title);
+  poster.onerror = () => {
+    poster.onerror = null;
+    poster.src = fallbackPoster(context.title);
+  };
+  if (context.cityId) {
+    getMovies(context.cityId).then(movies => {
+      const movie = movies.find(item => item.movieId === context.movieId);
+      if (movie?.poster) poster.src = movie.poster;
+    }).catch(() => { /* Keep the title fallback if discovery is offline. */ });
+  }
   $('movie-poster').alt = `${context.title || 'Movie'} poster`;
   $('back-to-seats').href = buildSeatReturnUrl();
   document.title = `Checkout · ${context.title || 'CineBook'}`;
@@ -257,12 +271,9 @@ function validPaymentResult(result, request) {
   const totalMatchesHold = result?.totalPaise === holdRecord?.hold.totalPaise;
   return result
     && result.bookingId === request.bookingId
-    && ['CONFIRMED', 'FAILED'].includes(result.status)
-    && (result.status === 'FAILED'
-      ? (result.totalPaise == null || totalMatchesHold)
-      : (Number.isInteger(result.totalPaise) && totalMatchesHold))
-    && (result.paymentId == null || typeof result.paymentId === 'string')
-    && (result.status !== 'CONFIRMED' || (typeof result.paymentId === 'string' && result.paymentId.length > 0));
+    && result.status === 'CONFIRMED'
+    && Number.isInteger(result.totalPaise) && totalMatchesHold
+    && typeof result.paymentId === 'string' && result.paymentId.length > 0;
 }
 
 async function completeVerification(request) {
@@ -280,14 +291,6 @@ async function completeVerification(request) {
       state.paymentResult = result;
       state.verificationPending = null;
       $('retry-verification').hidden = true;
-      if (result.status === 'FAILED') {
-        state.order = null;
-        $('attempt-transaction').textContent = result.paymentId
-          ? `Backend payment ID: ${result.paymentId}`
-          : '';
-        setNotice('Demo payment failed. Choose an option and retry while your reservation is active.', 'error');
-        return;
-      }
 
       $('attempt-transaction').textContent = `Backend payment ID: ${result.paymentId}`;
       state.paymentVerified = true;
@@ -310,6 +313,11 @@ async function completeVerification(request) {
       }
     })
     .catch(error => {
+      if (error instanceof ApiError && error.status === 400 && request.signature === 'demo_failure') {
+        state.verificationPending = null;
+        setNotice('Demo payment declined. Choose a successful outcome and retry before the hold expires.', 'error');
+        return;
+      }
       if (error instanceof ApiError && error.status === 410) {
         state.expired = true;
         state.verificationPending = null;

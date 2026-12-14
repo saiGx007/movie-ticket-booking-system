@@ -1,3 +1,4 @@
+import { fallbackPoster } from '../poster.js';
 import './movies.css';
 import { mountAuth } from '../auth/auth.js';
 import { getMovies } from '../api/discoveryApi.js';
@@ -6,19 +7,18 @@ import { mountCityPicker } from '../location/cityPicker.js';
 mountAuth();
 
 const $ = id => document.getElementById(id);
-const FALLBACK_POSTER = './assets/movie-poster.avif';
 const state = { city: null, movies: [], filter: 'All', query: '', requestId: 0 };
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
 
-function posterUrl(value) {
-  if (!value) return FALLBACK_POSTER;
+function posterUrl(value, title) {
+  if (!value) return fallbackPoster(title);
   try {
     const url = new URL(value, window.location.href);
-    return ['http:', 'https:'].includes(url.protocol) ? url.href : FALLBACK_POSTER;
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : fallbackPoster(title);
   } catch {
-    return FALLBACK_POSTER;
+    return fallbackPoster(title);
   }
 }
 
@@ -52,17 +52,17 @@ function render() {
       const genresText = (movie.genres || []).map(escapeHtml).join(' · ');
       const href = `./shows.html?movie=${encodeURIComponent(movie.movieId)}`;
       return `<a class="movie live" href="${href}" aria-label="${title}, ${escapeHtml(genresText)}">
-        <div class="poster"><img src="${escapeHtml(posterUrl(movie.poster))}" alt="${title} poster" loading="lazy" />
+        <div class="poster"><img src="${escapeHtml(posterUrl(movie.poster, movie.title))}" alt="${title} poster" loading="lazy" />
           <span class="cert">${escapeHtml(movie.cert)}</span></div>
         <h2>${title}</h2>
         <p class="g">${genresText}</p>
-        <p class="likes"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>${escapeHtml(movie.likes)} Likes</p>
+        ${movie.likes ? `<p class="likes"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>${escapeHtml(movie.likes)} Likes</p>` : ''}
       </a>`;
     }).join('')
     : '<p class="empty" role="status">No movies match your search and filters.</p>';
 
   $('grid').querySelectorAll('.poster img').forEach(image => {
-    image.addEventListener('error', () => { image.src = FALLBACK_POSTER; }, { once: true });
+    image.addEventListener('error', () => { image.src = fallbackPoster(image.alt); }, { once: true });
   });
 }
 

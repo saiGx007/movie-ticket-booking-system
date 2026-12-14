@@ -1,89 +1,136 @@
-# Immersive ticket booking experience
+# CineBook · Movie Ticket Booking System
 
-A cinema seat-booking prototype where you can **see the view from your seat before you pay**. Pick seats on a familiar seat map and a live 3D cinema hall flies the camera to that exact seat, with the trailer playing on the screen.
+Choose a movie and showtime, preview the view from a seat in a live Three.js cinema, and reserve seats with a five-minute hold. Spring Boot stores accounts, seat allocations and tickets in PostgreSQL. All payments and refunds are simulated.
 
-**Live demo:** https://immersive-ticket-booking-experience.vercel.app/
+Sharan developed the Java backend and Sai Ganesh developed the Vite frontend. The seat preview builds on **Bhavya Chaurasia’s** MIT-licensed [Immersive ticket booking experience](https://immersive-ticket-booking-experience.vercel.app/).
 
+## Run locally on Windows
 
-<img width="800" height="450" alt="immersive-experience-preview" src="https://github.com/user-attachments/assets/cff0562b-8b24-471e-a100-360fbaff8a3d" />
+Install JDK 17, Node.js with npm and Docker Desktop with Linux containers. Start Docker Desktop. In PowerShell, run the backend first. Keep the existing ignored backend/.env and its database credentials. The setup below generates secrets only on first use.
 
-
-
-## Features
-
-- **Seat map with a 3D preview.** Selecting seats moves the camera to their real eye position, framed so the screen sits centred even from side seats.
-- **Full-screen Preview.** Drag to look around and scroll through the rows to try other seats without leaving the 3D view.
-- **Choose the best seats for me.** One tap picks the best available group for your ticket count.
-- **Switch to better seats?** If you pick a weak spot (steep side angle, too close), the app quietly offers a nearby better group.
-- **Realistic hall.** Raked rows, instanced seats, dim house lights, and light from the screen that follows the colour of the film.
-- **Clean edges.** MSAA on the post-processing pipeline, so the bloom pass doesn't bring back jagged edges.
-- **Built for phones too.** A bottom-sheet seat map, sizing tuned for touch, and a lighter render on mobile.
-- **Accessible.** Arrow-key navigation across the seat grid, full screen-reader labels, visible focus, and WCAG-checked colour contrast.
-
-## Run it locally
-
-```bash
-npm install
-npm run dev
+```powershell
+Set-Location C:\hcl\movie-ticket-booking-system\backend
+$env:JAVA_HOME = Split-Path (Split-Path (Get-Command java.exe).Source)
+java -version
+if (!(Test-Path .env)) {
+    function New-MovieSecret {
+        $bytes = New-Object byte[] 32
+        $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+        $rng.GetBytes($bytes)
+        $rng.Dispose()
+        [Convert]::ToBase64String($bytes)
+    }
+    @("POSTGRES_USER=movie_app", "POSTGRES_PASSWORD=$(New-MovieSecret)", "JWT_SECRET=$(New-MovieSecret)") | Set-Content .env -Encoding ascii
+}
+docker compose up -d --wait
+.\mvnw.cmd spring-boot:run
 ```
 
-Then open the URL Vite prints (usually http://localhost:5173).
+In a second PowerShell window at the repository root run
 
-```bash
-npm run build     # production build in dist/
-npm run preview   # serve the build locally
+```powershell
+Set-Location C:\hcl\movie-ticket-booking-system
+$env:VITE_USE_MOCKS = 'false'
+$env:VITE_API_BASE_URL = 'http://localhost:8080/api'
+npm.cmd ci
+npm.cmd run dev -- --port 5173 --strictPort
 ```
 
-## Authentication development
+Open [Movies](http://localhost:5173/movies.html), [My bookings](http://localhost:5173/bookings.html), [Staff validation](http://localhost:5173/staff-validation.html) or [Swagger UI](http://localhost:8080/swagger-ui.html). PostgreSQL 17 uses localhost port 5433, container port 5432 and database movie_booking_db. Flyway migrates the existing volume automatically. Keep secrets out of Vite variables. See [backend setup](backend/README.md) for optional SMTP and Docker settings.
 
-The frontend sends signup and login requests to `VITE_API_BASE_URL` and uses the returned JWT for
-`GET /auth/me`. Copy `.env.example` to `.env.local` and keep `VITE_USE_MOCKS=false` when connecting
-to the Spring Boot API. The backend must allow requests from the Vite origin through CORS.
+## Demo walkthrough
 
-While the backend is under development, set `VITE_USE_MOCKS=true` in `.env.local` to use the
-development-only responses in `docs/examples/`. The mock accepts the documented account
-`sharan@example.com` with password `DemoOnly!482`, and it is not included in production builds.
-Mock signup responses are local only and are not saved as accounts on the backend.
+1. Allow location or choose from seven cities. Try Hyderabad, filter by Telugu, search for RRR, choose a date and open a theatre showtime. Listings depend on upcoming shows in Asia/Kolkata.
+2. Use the recommendation or select adjacent seats. Preview the camera position and press Escape to return. Each auditorium has 158 seats. Classic costs ₹240, Prime ₹380 and Recliner ₹650 before fees.
+3. Register and sign in. Continue to hold seats. The server calculates the amount in integer paise and prevents competing reservations. Checkout uses the server expiry timestamp.
+4. Choose Demo UPI, Debit or Credit. Select failure, then retry with success before the hold expires. Never enter real payment details. A demo_only order uses paymentId for demo_upi, demo_debit or demo_credit and signature for demo_failure or demo_success. A decline returns 400. Success returns CONFIRMED and a server-issued transaction ID.
+5. Open the QR and PDF in My bookings. Only a STAFF account can validate the opaque QR code. Public signup creates USER accounts. Cancel before showtime to release the seats, invalidate the ticket and start a simulated refund. Refresh to see REFUNDED.
 
-## Movie discovery development
+## Architecture
 
-Movie discovery, city selection, showtimes, and the 3D seat map use the public `/cities`,
-`/movies?cityId=...`, `/shows?movieId=...&cityId=...&date=...`, and
-`/shows/{showId}/seats` endpoints through the same `VITE_API_BASE_URL`. Set
-`VITE_USE_MOCKS=true` only while running Vite locally to use the small shared API examples;
-the example seat map contains only F9 and F10, so other seats remain unavailable in mock mode.
-Live seat-map responses must contain the complete 158-seat layout and match the existing
-seat categories and prices.
+```mermaid
+flowchart LR
+  Browser[Vite · JavaScript · Three.js] -->|JSON and bearer JWT| API[Spring Boot 3 · Java 17]
+  API --> Security[Spring Security · BCrypt]
+  API --> Services[Discovery · Booking · Demo payments]
+  Services -->|JPA and JDBC| DB[(PostgreSQL 17)]
+  Flyway --> DB
+  Services --> Tickets[ZXing QR · PDFBox]
+  Services --> Mail[Optional SMTP]
+```
 
-Current-location lookup is optional. Configure `VITE_REVERSE_GEOCODING_URL` in `.env.local`
-with a reverse-geocoding endpoint that accepts `lat` and `lon` query parameters and returns
-a city name. Without it, location lookup reports that it is unavailable and manual city
-selection remains available.
+### Database relationships
 
-## Booking, checkout, tickets, and staff validation
+```mermaid
+erDiagram
+  cities ||--o{ theatres : has
+  theatres ||--o{ screens : houses
+  screens ||--o{ seats : contains
+  screens ||--o{ shows : hosts
+  movies ||--o{ shows : scheduled
+  shows ||--o{ show_seats : allocates
+  seats ||--o{ show_seats : appears
+  users ||--o{ bookings : owns
+  shows ||--o{ bookings : receives
+  bookings ||--|{ booking_seats : records
+  seats ||--o{ booking_seats : selected
+  bookings ||--o{ show_seats : holds
+  bookings ||--o| payments : orders
+  bookings ||--o| tickets : issues
+  payments ||--o| refunds : reverses
+  bookings ||--o| email_deliveries : queues
+```
 
-The booking experience uses the remaining contract routes through the shared API client:
-`POST /bookings/hold`, `POST /payments/order`, `POST /payments/verify`,
-`GET /bookings/me`, `GET /bookings/{id}`, `POST /bookings/{id}/cancel`,
-`GET /bookings/{id}/qr`, `GET /bookings/{id}/pdf`, and
-`POST /tickets/validate`. Start with the same `.env.local` settings above and run the
-Spring Boot backend at `http://localhost:8080`. Booking, payment, cancellation, ticket
-downloads, and staff validation always use the backend; they do not fall back to client-side
-mock responses when a request fails. Configure CORS for the Vite origin and expose
-the `Content-Disposition` response header if the backend should choose PDF download filenames;
-otherwise the frontend uses a booking-based filename.
+## REST API
 
-Payments are explicitly simulated demos: no gateway, API keys, or real payment credentials
-are used. Choose a dummy UPI or fictional card experience and a simulated success/failure;
-the backend validates the order and hold, generates the transaction ID, and atomically
-confirms bookings and seats on success. Cancellations use backend-recorded simulated refunds.
-Use `checkout.html` for a held booking, `bookings.html` for the signed-in customer's history,
-and `staff-validation.html` for ticket checks. The staff page relies on backend authorization
-and is not linked from ordinary customer navigation.
+[OpenAPI contract](docs/openapi.yml) · [Business rules](docs/api.md) · [Live JSON](http://localhost:8080/v3/api-docs). In Swagger, sign in and paste the accessToken into Authorize.
 
-When `VITE_USE_MOCKS=true`, the existing development mocks cover only authentication and
-movie discovery. Booking, payment, cancellation, ticket, and refund actions still require
-the backend; payment outcomes are simulated server-side and never fall back to client mocks.
+| Method | Path and query | Access |
+| --- | --- | --- |
+| POST | `/api/auth/signup` | Public |
+| POST | `/api/auth/login` | Public |
+| GET | `/api/auth/me` | Signed in |
+| GET | `/api/cities` | Public |
+| GET | `/api/movies?cityId=C2` | Public |
+| GET | `/api/shows?movieId=M16&cityId=C2&date=YYYY-MM-DD` | Public |
+| GET | `/api/shows/{showId}/seats` | Public |
+| POST | `/api/bookings/hold` | Signed in |
+| POST | `/api/payments/order` | Signed in |
+| POST | `/api/payments/verify` | Signed in |
+| GET | `/api/bookings/me` | Signed in |
+| GET | `/api/bookings/{id}` | Signed in |
+| GET | `/api/bookings/{id}/qr` | Signed in |
+| GET | `/api/bookings/{id}/pdf` | Signed in |
+| POST | `/api/tickets/validate` | Staff |
+| POST | `/api/bookings/{id}/cancel` | Signed in |
+
+## Verification and limitations
+
+With Docker running, execute these commands from the repository root in a separate shell. Maven uses JUnit, Mockito and Testcontainers with a disposable database.
+
+```powershell
+$env:JAVA_HOME = Split-Path (Split-Path (Get-Command java.exe).Source)
+Push-Location backend
+.\mvnw.cmd clean verify
+Pop-Location
+$env:VITE_USE_MOCKS = 'false'
+$env:VITE_API_BASE_URL = 'http://localhost:8080/api'
+npm.cmd run build
+git diff --check
+```
+
+For a concurrency check, sign into two independent browser profiles, select the same seats on one show and continue together. Expect one hold and one conflict. Let the hold expire to check that the seats return. Use fictional accounts.
+
+- No funds move. Email delivery requires configured SMTP. Failed delivery leaves the ticket valid.
+- Location uses approximate city centres within 35 km by default. Configure VITE_REVERSE_GEOCODING_URL only for a trusted lookup service. Manual selection is always available.
+- WebGL is required for seat preview. Camera scanning depends on browser support and permission. Staff can also enter the decoded ticket code.
+- Static hosting publishes only the frontend. Deploy a reachable backend and configure API and CORS origins separately.
+
+## Backend structure
+
+- backend/src/main/java/com/moviebooking contains controllers, services, repositories, entities, DTOs, security, configuration and exception handlers.
+- backend/src/main/resources contains application.yml and db/migration. Tests live in backend/src/test.
+- backend/compose.yaml starts PostgreSQL. Maven packages the shared contract from docs/.
 
 ## Use your own video
 
@@ -107,7 +154,7 @@ See `.env.example`.
 
 Browsers only autoplay muted video, so use the speaker button (top right) to turn the sound on.
 
-## Project structure
+## Frontend structure
 
 ```
 ├── index.html          page markup
@@ -130,14 +177,6 @@ Browsers only autoplay muted video, so use the speaker button (top right) to tur
 └── .github/workflows/
     └── deploy.yml      builds and publishes to GitHub Pages on push to main
 ```
-
-## Deploying
-
-Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and publishes it to GitHub Pages. To turn this on once, go to **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**.
-
-## Built with
-
-[Three.js](https://threejs.org/) and [Vite](https://vitejs.dev/). No UI framework.
 
 ## Credits
 

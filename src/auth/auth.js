@@ -1,3 +1,4 @@
+import { clearActiveHold } from '../booking/booking.js';
 import './auth.css';
 import { getCurrentUser, logIn, signUp } from '../api/authApi.js';
 import { ApiError } from '../api/client.js';
@@ -366,6 +367,11 @@ export function mountAuth() {
       toggleProfileMenu();
     } else if (event.target.closest('[data-auth-logout]')) {
       clearSession();
+      clearActiveHold();
+      if (document.querySelector('#booking-list, #checkout-layout, #ticket-form')) {
+        window.location.replace('./movies.html');
+        return;
+      }
       renderAuthControl();
       setStatus('You have signed out.', 'success');
     }

@@ -1,3 +1,4 @@
+import { getUser } from './auth/session.js';
 import { CATS, fmt, seats, rows, state, groupLabel, findGroup, selSeats } from './data.js';
 import { paintSeats, setView, viewStats, cam, layoutOffset, getViewSeat, syncAudience } from './scene.js';
 import { ApiError } from './api/client.js';
@@ -105,6 +106,7 @@ function validateSeatMap(data) {
 
 function activeHold() {
   const saved = getActiveHold();
+  if (saved?.context.ownerId && saved.context.ownerId !== getUser()?.id) return null;
   if (!saved) return null;
   if (holdExpired(saved.hold)) {
     clearActiveHold();
@@ -590,7 +592,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && state.mode === 'pre
 // checkout
 async function openSheet() {
   if (checkoutValidationPending) return;
-  const existingHold = getActiveHold();
+  const existingHold = activeHold();
   const hasActiveHold = existingHold && !holdExpired(existingHold.hold);
   if (!hasActiveHold && (!selSeats().length || !state.show)) return;
   if (!isAuthenticated()) {
@@ -663,6 +665,8 @@ async function openSheet() {
       startsAt: state.show.startsAt,
       format: state.show.format,
       lang: state.show.lang,
+      ownerId: getUser()?.id,
+      cityId: state.show.cityId,
       movieId: state.show.movieId,
       cityName,
       area: showArea || '',

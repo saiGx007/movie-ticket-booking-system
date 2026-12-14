@@ -1,7 +1,9 @@
-import { CATS, fmt, seats, rows, state, rnd, reseed, groupLabel, findGroup, selSeats } from './data.js';
+import { CATS, fmt, seats, rows, state, groupLabel, findGroup, selSeats } from './data.js';
 import { paintSeats, setView, viewStats, cam, layoutOffset, getViewSeat, syncAudience } from './scene.js';
 import { ApiError } from './api/client.js';
 import { getShowSeatMap } from './api/discoveryApi.js';
+import { holdSeats } from './api/bookingApi.js';
+import { clearActiveHold, getActiveHold, holdExpired, saveActiveHold } from './booking/booking.js';
 import { mocksEnabled } from './api/authApi.js';
 import { isAuthenticated, openAuthDialog, verifyCurrentSession } from './auth/auth.js';
 import { formatShowDateTime, formatShowTime } from './shows/data.js';
@@ -19,6 +21,9 @@ const cityName = searchParams.get('city') || readSavedCityName();
 const showArea = searchParams.get('area');
 let checkoutValidationPending = false;
 let checkoutResumePending = false;
+let seatMapRequestPending = false;
+let seatMapLoaded = false;
+let seatPollTimer = 0;
 
 function readSavedCityName() {
   try {
@@ -98,23 +103,62 @@ function validateSeatMap(data) {
   return records;
 }
 
-function applySeatMap(data) {
+function activeHold() {
+  const saved = getActiveHold();
+  if (!saved) return null;
+  if (holdExpired(saved.hold)) {
+    clearActiveHold();
+    return null;
+  }
+  return saved;
+}
+
+function activeHoldForShow() {
+  const saved = activeHold();
+  return saved?.hold.showId === state.showId ? saved : null;
+}
+
+function applySeatMap(data, { preserveSelection = false } = {}) {
   const records = validateSeatMap(data);
+  const savedHold = activeHoldForShow();
+  const ownSeatIds = new Set(savedHold?.hold.seatIds || []);
+  const selectionBeforeRefresh = preserveSelection ? [...state.sel] : [];
+  let availabilityChanged = false;
   seats.forEach(seat => {
     const record = records.get(seat.id);
+    const previousTaken = seat.taken;
     seat.status = record?.status || 'UNAVAILABLE';
-    seat.taken = seat.status !== 'AVAILABLE';
+    if (ownSeatIds.has(seat.id)) seat.status = 'HELD';
+    seat.taken = seat.status !== 'AVAILABLE' && !ownSeatIds.has(seat.id);
     seat.price = record ? record.pricePaise / 100 : CATS[seat.cat].price;
+    availabilityChanged = availabilityChanged || previousTaken !== seat.taken;
   });
-  state.sel = [];
+  const selectedIds = savedHold ? savedHold.hold.seatIds : selectionBeforeRefresh;
+  state.sel = selectedIds.filter(id => {
+    const seat = seats.find(item => item.id === id);
+    return seat && (!seat.taken || ownSeatIds.has(id));
+  });
+  if (savedHold) state.tickets = savedHold.hold.seatIds.length;
   state.hoverGroup = null;
   updateShowContext(data);
-  syncAudience();
+  if (availabilityChanged) syncAudience();
+  seatMapLoaded = true;
   seatMapStatus.textContent = 'Seat availability is up to date.';
   $('retrySeatMap').hidden = true;
 }
 
-async function loadSeatMap() {
+async function loadSeatMap({ preserveSelection = false, quiet = false, forceRefresh = false } = {}) {
+  if (seatMapRequestPending) {
+    if (!forceRefresh) return;
+    await new Promise(resolve => {
+      const waitForCurrentRequest = () => {
+        if (!seatMapRequestPending) resolve();
+        else window.setTimeout(waitForCurrentRequest, 40);
+      };
+      waitForCurrentRequest();
+    });
+    return loadSeatMap({ preserveSelection, quiet });
+  }
   $('retrySeatMap').hidden = true;
   if (!state.showId) {
     seatMapStatus.textContent = 'Choose a showtime before selecting seats.';
@@ -125,41 +169,79 @@ async function loadSeatMap() {
     document.querySelector('#pv .pvtop h2').textContent = 'Select a showtime';
     $('times').replaceChildren();
     $('maphelp').textContent = 'No showtime selected. Return to showtimes to choose one.';
-    render();
+    if (!quiet) render();
     return;
   }
 
-  seatMapStatus.textContent = 'Loading live seat availability…';
-  $('maphelp').textContent = `Loading seats for show ${state.showId}.`;
+  seatMapRequestPending = true;
+  if (!quiet) {
+    seatMapStatus.textContent = 'Loading live seat availability…';
+    $('maphelp').textContent = `Loading seats for show ${state.showId}.`;
+  }
+  const selectionBeforeRefresh = [...state.sel];
   try {
+    const firstLoad = !seatMapLoaded;
     const data = await getShowSeatMap(state.showId);
-    applySeatMap(data);
-    restoreSuggestedSeats();
+    applySeatMap(data, { preserveSelection });
+    const removed = selectionBeforeRefresh.filter(id => !state.sel.includes(id));
+    if (removed.length) toast(`Unavailable seats removed: ${removed.join(', ')}.`);
+    if (firstLoad && !activeHoldForShow()) restoreSuggestedSeats();
     render();
-    if (state.sel.length) setView(selSeats());
-    $('maphelp').textContent = 'Seat map. Use the arrow keys to move between available seats and Enter to select.';
+    if (state.sel.length && !preserveSelection) setView(selSeats());
+    if (!quiet) $('maphelp').textContent = 'Seat map. Use the arrow keys to move between available seats and Enter to select.';
   } catch (error) {
-    seats.forEach(seat => {
-      seat.status = 'UNAVAILABLE';
-      seat.taken = true;
-    });
-    state.sel = [];
-    syncAudience();
+    if (!seatMapLoaded) {
+      seats.forEach(seat => {
+        seat.status = 'UNAVAILABLE';
+        seat.taken = true;
+      });
+      state.sel = [];
+      syncAudience();
+      document.querySelector('.ttl h1').textContent = 'Show unavailable';
+      document.querySelector('.ttl p').textContent = 'Show details could not be verified.';
+      document.querySelector('.tag').textContent = '';
+      document.querySelector('.dpill b').textContent = 'Availability unavailable';
+      document.querySelector('#pv .pvtop h2').textContent = 'Show unavailable';
+      $('times').replaceChildren();
+      document.title = 'Show unavailable — Select seats';
+      $('maphelp').textContent = 'Seat selection is disabled because availability could not be verified.';
+    }
     render();
-    seatMapStatus.textContent = `Seat availability could not be loaded. ${error.message}`;
+    seatMapStatus.textContent = `Seat availability could not be refreshed. ${error.message}`;
     $('retrySeatMap').hidden = false;
-    document.querySelector('.ttl h1').textContent = 'Show unavailable';
-    document.querySelector('.ttl p').textContent = 'Show details could not be verified.';
-    document.querySelector('.tag').textContent = '';
-    document.querySelector('.dpill b').textContent = 'Availability unavailable';
-    document.querySelector('#pv .pvtop h2').textContent = 'Show unavailable';
-    $('times').replaceChildren();
-    document.title = 'Show unavailable — Select seats';
-    $('maphelp').textContent = 'Seat selection is disabled because availability could not be verified.';
     console.error('Show seat map request failed.', error);
+  } finally {
+    seatMapRequestPending = false;
+    scheduleSeatPolling();
   }
 }
-$('retrySeatMap').addEventListener('click', loadSeatMap);
+$('retrySeatMap').addEventListener('click', () => loadSeatMap({ preserveSelection: true }));
+
+function scheduleSeatPolling() {
+  clearTimeout(seatPollTimer);
+  if (!state.showId || document.hidden) return;
+  seatPollTimer = window.setTimeout(async () => {
+    await loadSeatMap({ preserveSelection: true, quiet: true });
+  }, 10000);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    clearTimeout(seatPollTimer);
+    return;
+  }
+  loadSeatMap({ preserveSelection: true, quiet: true });
+});
+
+window.addEventListener('storage', event => {
+  if (event.key !== 'movie-ticket-booking-changed' || !event.newValue) return;
+  try {
+    const change = JSON.parse(event.newValue);
+    if (change.showId === state.showId) loadSeatMap({ preserveSelection: true, quiet: true });
+  } catch (error) {
+    console.warn('Could not read the booking availability notification.', error);
+  }
+});
 
 window.addEventListener('auth:authenticated', () => {
   if (!checkoutResumePending) return;
@@ -236,13 +318,22 @@ $('rDn').onclick = () => scrollStripTo(stripRow + 1);
 function renderSummary() {
   const ss = selSeats();
   const total = ss.reduce((a, s) => a + seatPrice(s), 0);
+  const savedHold = activeHold();
+  const hold = savedHold?.hold.showId === state.showId ? savedHold : null;
   const html = ss.length
     ? `<span><b>Row ${ss[0].row.id}</b> <span class="m">· Seats ${ss.map(s=>s.num).join('–')}</span></span><span class="m">${ss.length} × ${fmt(seatPrice(ss[0]))}</span>`
     : `<span class="m">Select ${state.tickets} seat${state.tickets>1?'s':''} — hover to preview the view</span><span></span>`;
   $('sum').innerHTML = html; $('sum2').innerHTML = html;
-  const label = ss.length ? `Book seats · ${fmt(total)}` : 'Book seats';
+  const label = hold
+    ? 'Continue checkout'
+    : savedHold
+      ? 'Finish existing booking'
+    : checkoutValidationPending
+      ? 'Securing seats…'
+      : ss.length ? `Book seats · ${fmt(total)}` : 'Book seats';
   $('bBook').textContent = label; $('bBook2').textContent = label;
-  $('bBook').disabled = $('bBook2').disabled = checkoutValidationPending || ss.length !== state.tickets;
+  $('bBook').disabled = $('bBook2').disabled = checkoutValidationPending
+    || (!savedHold && ss.length !== state.tickets);
   $('bBook').setAttribute('aria-busy', String(checkoutValidationPending));
   $('bBook2').setAttribute('aria-busy', String(checkoutValidationPending));
   $('pvsub').textContent = `${state.show ? formatShowDateTime(state.show.startsAt) : 'Select a showtime'}${state.show ? ` · ${state.show.screen}` : ''}${ss.length ? ' · ' + groupLabel(ss) : ''}`;
@@ -320,7 +411,7 @@ function renderBest() {
   const ss = selSeats();
   const already = b && ss.length && b.g.every(s => state.sel.includes(s.id));
   // shown only before any seats are chosen; after that, "Switch to better seats?" covers it
-  btn.hidden = !b || ss.length > 0;
+  btn.hidden = !b || ss.length > 0 || Boolean(activeHold());
   const n = state.tickets;
   btn.innerHTML = `<span class="bz"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span><span>Choose the best ${n > 1 ? n + ' seats' : 'seat'} for me</span>`;
   btn.removeAttribute('aria-label');
@@ -365,6 +456,7 @@ function selectGroup(g, msg) {
 }
 $('bBest').onclick = () => { const b = bestGroup(); if (b) selectGroup(b.g); };
 document.addEventListener('click', e => {
+  if (activeHold()) return;
   const sw = e.target.closest('[data-switch]');
   if (sw) { selectGroup(sw.dataset.switch.split(',').map(id => seats.find(s => s.id === id)), 'Switched to the better view'); return; }
   if (e.target.closest('[data-keep]')) { upsDismissed = state.sel.join(','); renderUpsell(); }
@@ -400,6 +492,7 @@ loadSeatMap();
 // stepper
 document.addEventListener('click', e => {
   const b = e.target.closest('.stepper button'); if (!b) return;
+  if (activeHold()) { toast('Finish your active booking before changing seats.'); return; }
   state.tickets = clamp(state.tickets + +b.dataset.d, 1, 8);
   // try to keep the current selection by re-fitting the group
   const ss = selSeats();
@@ -435,6 +528,7 @@ function onSeatLeave(e) {
 }
 function onSeatClick(e) {
   const b = e.target.closest('.s'); if (!b) return;
+  if (activeHold()) { toast('Finish your active booking before changing seats.'); return; }
   const s = seats.find(q => q.id === b.dataset.id);
   if (s.taken) { toast(`Row ${s.row.id} seat ${s.num} is ${s.status.toLowerCase()}`); return; }
   if (state.sel.includes(s.id)) { selectGroup(null); return; }
@@ -468,7 +562,7 @@ for (const el of [$('map'), $('strip')]) {
 // mode switching
 function enterPreview() {
   state.mode = 'preview'; document.body.classList.add('preview');
-  if (!state.sel.length) {
+  if (!state.sel.length && !activeHold()) {
     // auto-pick the best available group for a delightful first look
     let best = null, bs = -1;
     seats.forEach(s => { const g = findGroup(s); if (g) { const sc = viewStats(g).score; if (sc > bs) { bs = sc; best = g; } } });
@@ -491,12 +585,14 @@ $('bPrev').onclick = enterPreview;
     else document.body.classList.toggle('expanded', dy < 0); });
 }
 $('bSeats').onclick = exitPreview;
-addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('sheet').classList.contains('on')) closeSheet(); else if (state.mode === 'preview') exitPreview(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && state.mode === 'preview') exitPreview(); });
 
 // checkout
 async function openSheet() {
   if (checkoutValidationPending) return;
-  if (!selSeats().length || !state.show) return;
+  const existingHold = getActiveHold();
+  const hasActiveHold = existingHold && !holdExpired(existingHold.hold);
+  if (!hasActiveHold && (!selSeats().length || !state.show)) return;
   if (!isAuthenticated()) {
     checkoutResumePending = true;
     openAuthDialog('login', 'Sign in to continue. Your selected seats will stay here.');
@@ -520,6 +616,12 @@ async function openSheet() {
     }
 
     checkoutResumePending = false;
+    if (hasActiveHold && !holdExpired(existingHold.hold)) {
+      const url = new URL('./checkout.html', window.location.href);
+      url.searchParams.set('bookingId', existingHold.hold.bookingId);
+      window.location.assign(url);
+      return;
+    }
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return;
     checkoutResumePending = false;
@@ -533,53 +635,65 @@ async function openSheet() {
     renderSummary();
   }
 
-  const ss = selSeats();
-  if (!ss.length) return;
-  const sub = ss.reduce((a, s) => a + seatPrice(s), 0);
-  const fee = Math.round(sub * 0.06), gst = Math.round(fee * 0.18);
-  $('sheet').dataset.showId = state.showId || '';
-  $('card').innerHTML = `
-    <div style="position:relative"><h3>Review booking</h3><button class="x" onclick="closeSheet()" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <p class="sub">Review your selected seats before proceeding.</p>
-    <div class="mini"><img src="${import.meta.env.BASE_URL}assets/doom.gif" alt=""><div><b>${escapeHtml(state.show.title)} · ${escapeHtml(state.show.format)}</b><p>${escapeHtml(formatShowDateTime(state.show.startsAt))}</p><p>${escapeHtml(state.show.theatre)} · ${escapeHtml(state.show.screen)}</p><p>${CATS[ss[0].cat].name} · ${groupLabel(ss)}</p></div></div>
-    <div class="ln"><span>${ss.length} × ${CATS[ss[0].cat].name} ticket</span><span>${fmt(sub)}</span></div>
-    <div class="ln"><span>Convenience fee</span><span>${fmt(fee)}</span></div>
-    <div class="ln"><span>GST on fee (18%)</span><span>${fmt(gst)}</span></div>
-    <div class="ln tot"><span>To pay</span><span>${fmt(sub+fee+gst)}</span></div>
-    <button class="bt pri" id="pay">Pay ${fmt(sub+fee+gst)}</button>`;
-  $('sheet').classList.add('on');
-  $('pay').onclick = () => {
-    $('pay').innerHTML = '<span class="spin"></span>';
-    setTimeout(() => showTicket(ss, sub+fee+gst), 1400);
-  };
-}
-function qr() {
-  let s = ''; const n = 21; reseed(99 + state.sel.join('').length);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const finder = (x<7&&y<7)||(x>=n-7&&y<7)||(x<7&&y>=n-7);
-    let on = finder ? ((x%(n-7)===0||x%(n-7)===6||y%(n-7)===0||y%(n-7)===6||(x%(n-7)>=2&&x%(n-7)<=4&&y%(n-7)>=2&&y%(n-7)<=4))) : rnd() < .48;
-    if (finder && x>=n-7) { const lx = x-(n-7); on = lx===0||lx===6||y%(n-7)===0||y%(n-7)===6||(lx>=2&&lx<=4&&(y%(n-7))>=2&&(y%(n-7))<=4); }
-    if (on) s += `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`;
+  if (existingHold && holdExpired(existingHold.hold)) clearActiveHold();
+  const selected = selSeats();
+  if (!selected.length) return;
+  checkoutValidationPending = true;
+  renderSummary();
+  try {
+    const hold = await holdSeats(state.showId, selected.map(seat => seat.id));
+    const returnedSeatIds = new Set(hold?.seatIds || []);
+    if (!hold
+      || hold.showId !== state.showId
+      || hold.status !== 'HELD'
+      || !Array.isArray(hold.seatIds)
+      || hold.seatIds.length !== selected.length
+      || returnedSeatIds.size !== selected.length
+      || selected.some(seat => !returnedSeatIds.has(seat.id))
+      || typeof hold.bookingId !== 'string'
+      || !hold.bookingId
+      || !Number.isInteger(hold.totalPaise)
+      || !Number.isFinite(Date.parse(hold.expiresAt))) {
+      throw new Error('The server returned a booking hold that does not match your selected seats.');
+    }
+    saveActiveHold(hold, {
+      title: state.show.title,
+      theatre: state.show.theatre,
+      screen: state.show.screen,
+      startsAt: state.show.startsAt,
+      format: state.show.format,
+      lang: state.show.lang,
+      movieId: state.show.movieId,
+      cityName,
+      area: showArea || '',
+    });
+    const url = new URL('./checkout.html', window.location.href);
+    url.searchParams.set('bookingId', hold.bookingId);
+    window.location.assign(url);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return;
+    if (error instanceof ApiError && error.status === 409) {
+      await loadSeatMap({ preserveSelection: true, quiet: true, forceRefresh: true });
+      const conflicted = error.seatIds.length ? error.seatIds.join(', ') : 'Some selected seats';
+      toast(`${conflicted} became unavailable. Availability was refreshed; choose seats again.`);
+    } else if (error instanceof ApiError && error.status === 400) {
+      toast(`The seat selection was rejected: ${error.message}`);
+    } else if (error instanceof ApiError && error.status === 403) {
+      toast('Your account is not permitted to reserve these seats.');
+    } else if (error instanceof ApiError && error.status === 404) {
+      toast('This show is no longer available. Return to showtimes and choose another session.');
+    } else if (error instanceof ApiError && error.status === 410) {
+      toast('The seat hold expired. Refresh availability and choose seats again.');
+      await loadSeatMap({ preserveSelection: true, quiet: true });
+    } else {
+      toast(error instanceof TypeError
+        ? 'Could not reach the booking service. Check your connection and try again.'
+        : error.message || 'Seats could not be reserved. Please try again.');
+      console.error('Seat hold request failed.', error);
+    }
+  } finally {
+    checkoutValidationPending = false;
+    renderSummary();
   }
-  return `<svg viewBox="0 0 ${n} ${n}" fill="#000">${s}</svg>`;
 }
-function showTicket(ss, total) {
-  $('card').innerHTML = `<div class="tk">
-    <div class="ok"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12l5 5L20 7"/></svg></div>
-    <h3>You're in. Enjoy the show!</h3>
-    <p class="sub" style="margin-bottom:0">Booking ID · AUR${Math.floor(100000 + Math.random()*900000)}</p>
-    <div class="qr">${qr()}</div>
-    <p class="sub">Show this at the entrance</p>
-    <div class="perf"></div>
-    <div class="ln" style="margin-top:14px"><span>${groupLabel(ss)}</span><span>${CATS[ss[0].cat].name}</span></div>
-    <div class="ln"><span>${escapeHtml(formatShowDateTime(state.show.startsAt))}</span><span>${escapeHtml(state.show.screen)}</span></div>
-    <div class="ln tot"><span>Paid</span><span>${fmt(total)}</span></div>
-    <button class="bt pri" onclick="closeSheet(true)">Done</button></div>`;
-}
-window.closeSheet = (done) => {
-  $('sheet').classList.remove('on');
-  if (done === true) { ss_markSold(); }
-};
-function ss_markSold() { selSeats().forEach(s => { s.taken = true; s.status = 'BOOKED'; }); state.sel = []; syncAudience(); render(); setView(null); if (state.mode === 'preview') exitPreview(); }
 $('bBook').onclick = openSheet; $('bBook2').onclick = openSheet;
-$('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };

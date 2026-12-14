@@ -15,6 +15,7 @@ a{color:inherit;text-decoration:none}
 
 .top,.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
 .top{display:flex;justify-content:space-between;align-items:center;padding-top:28px;padding-bottom:6px}
+.top-actions{display:flex;align-items:center;gap:12px}
 .crumb{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:15px;font-weight:500}
 .crumb:hover{color:#fff}
 .city{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);font-size:14px;font-weight:500;color:#dde2df}
@@ -205,6 +206,8 @@ a{color:inherit;text-decoration:none}
 @media (max-width:760px){
   .top,.wrap{padding:0 16px}
   .top{padding-top:calc(16px + env(safe-area-inset-top))}
+  .top-actions{gap:7px}
+  .city{height:36px;padding:0 10px;font-size:13px}
   .hero{grid-template-columns:110px 1fr;gap:16px;align-items:center;padding:18px 0}
   .poster{width:110px;border-radius:12px}
   .info h1{font-size:30px}

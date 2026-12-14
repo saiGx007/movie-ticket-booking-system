@@ -34,6 +34,17 @@ npm run build     # production build in dist/
 npm run preview   # serve the build locally
 ```
 
+## Authentication development
+
+The frontend sends signup and login requests to `VITE_API_BASE_URL` and uses the returned JWT for
+`GET /auth/me`. Copy `.env.example` to `.env.local` and keep `VITE_USE_MOCKS=false` when connecting
+to the Spring Boot API. The backend must allow requests from the Vite origin through CORS.
+
+While the backend is under development, set `VITE_USE_MOCKS=true` in `.env.local` to use the
+development-only responses in `docs/examples/`. The mock accepts the documented account
+`sharan@example.com` with password `DemoOnly!482`, and it is not included in production builds.
+Mock signup responses are local only and are not saved as accounts on the backend.
+
 ## Use your own video
 
 The cinema screen plays whatever video you give it. Any MP4 works, at any aspect ratio, because it's cover-fitted to the screen.

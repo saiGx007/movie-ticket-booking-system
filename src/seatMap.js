@@ -1,10 +1,25 @@
 import { CATS, fmt, seats, rows, state, rnd, reseed, TIMES, groupLabel, findGroup, selSeats } from './data.js';
 import { paintSeats, setView, viewStats, cam, layoutOffset, getViewSeat } from './scene.js';
+import { ApiError } from './api/client.js';
+import { isAuthenticated, openAuthDialog, verifyCurrentSession } from './auth/auth.js';
 
 // Seat grid, selection, preview strip, suggestions, mini-map and checkout.
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const $ = id => document.getElementById(id);
+const searchParams = new URLSearchParams(window.location.search);
+const suggestedSeatParams = searchParams.getAll('seats');
+state.showId = searchParams.get('show')?.trim() || null;
+let checkoutValidationPending = false;
+let checkoutResumePending = false;
+
+window.addEventListener('auth:authenticated', () => {
+  if (!checkoutResumePending) return;
+  checkoutResumePending = false;
+  openSheet();
+});
+window.addEventListener('auth:cancelled', () => { checkoutResumePending = false; });
+
 $('times').innerHTML = TIMES.map(([t, f, fill], i) => `<button class="time ${i===2?'on':''} ${fill?'fill':''}" data-i="${i}">${t}<small>${fill?'FILLING FAST':f}</small></button>`).join('');
 $('times').onclick = e => { const b = e.target.closest('.time'); if (!b) return; document.querySelectorAll('.time').forEach(x => x.classList.toggle('on', x === b)); state.timeI = +b.dataset.i; reshuffle(); };
 function reshuffle() {
@@ -88,7 +103,9 @@ function renderSummary() {
   $('sum').innerHTML = html; $('sum2').innerHTML = html;
   const label = ss.length ? `Book seats · ${fmt(total)}` : 'Book seats';
   $('bBook').textContent = label; $('bBook2').textContent = label;
-  $('bBook').disabled = $('bBook2').disabled = ss.length !== state.tickets;
+  $('bBook').disabled = $('bBook2').disabled = checkoutValidationPending || ss.length !== state.tickets;
+  $('bBook').setAttribute('aria-busy', String(checkoutValidationPending));
+  $('bBook2').setAttribute('aria-busy', String(checkoutValidationPending));
   $('pvsub').textContent = `Fri 18 Dec · ${TIMES[state.timeI][0]} · Audi 3${ss.length ? ' · ' + groupLabel(ss) : ''}`;
 }
 function renderSteppers() {
@@ -215,7 +232,32 @@ document.addEventListener('click', e => {
 });
 
 function render() { renderMap(); renderStrip(); renderSummary(); renderSteppers(); renderBest(); renderUpsell(); paintSeats(); cuePreview(); }
+function restoreSuggestedSeats() {
+  if (!suggestedSeatParams.length) return;
+  if (suggestedSeatParams.length !== 1) {
+    toast('Suggested seats are invalid. Please choose seats again.');
+    return;
+  }
+
+  const ids = suggestedSeatParams[0].split(',').map(id => id.trim());
+  if (!ids.length || ids.length > 8 || ids.some(id => !id) || new Set(ids).size !== ids.length) {
+    toast('Suggested seats are invalid. Please choose seats again.');
+    return;
+  }
+
+  const suggested = ids.map(id => seats.find(seat => seat.id === id));
+  if (suggested.some(seat => !seat || seat.taken)) {
+    toast('Some suggested seats are unavailable. Please choose seats again.');
+    return;
+  }
+
+  state.tickets = suggested.length;
+  state.sel = suggested.map(seat => seat.id);
+  focusId = state.sel[0];
+}
+restoreSuggestedSeats();
 render();
+if (state.sel.length) setView(selSeats());
 
 // stepper
 document.addEventListener('click', e => {
@@ -314,13 +356,53 @@ $('bSeats').onclick = exitPreview;
 addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('sheet').classList.contains('on')) closeSheet(); else if (state.mode === 'preview') exitPreview(); } });
 
 // checkout
-function openSheet() {
-  const ss = selSeats(); if (!ss.length) return;
+async function openSheet() {
+  if (checkoutValidationPending) return;
+  if (!selSeats().length) return;
+  if (!isAuthenticated()) {
+    checkoutResumePending = true;
+    openAuthDialog('login', 'Sign in to continue. Your selected seats will stay here.');
+    return;
+  }
+  checkoutResumePending = true;
+  checkoutValidationPending = true;
+  renderSummary();
+
+  try {
+    const verified = await verifyCurrentSession();
+    if (!verified) {
+      checkoutResumePending = false;
+      if (!isAuthenticated()) {
+        checkoutResumePending = true;
+        openAuthDialog('login', 'Sign in to continue. Your selected seats will stay here.');
+      } else {
+        toast('Your session changed. Verify it again before checkout.');
+      }
+      return;
+    }
+
+    checkoutResumePending = false;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return;
+    checkoutResumePending = false;
+    toast(error instanceof TypeError
+      ? 'Could not reach the sign-in service. Check your connection and try again.'
+      : 'Could not verify your session. Checkout is unavailable right now.');
+    console.error('Checkout session verification failed.', error);
+    return;
+  } finally {
+    checkoutValidationPending = false;
+    renderSummary();
+  }
+
+  const ss = selSeats();
+  if (!ss.length) return;
   const sub = ss.reduce((a, s) => a + CATS[s.cat].price, 0);
   const fee = Math.round(sub * 0.06), gst = Math.round(fee * 0.18);
+  $('sheet').dataset.showId = state.showId || '';
   $('card').innerHTML = `
     <div style="position:relative"><h3>Review booking</h3><button class="x" onclick="closeSheet()" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <p class="sub">Seats are held for 8:00 minutes</p>
+    <p class="sub">Review your selected seats before proceeding.</p>
     <div class="mini"><img src="${import.meta.env.BASE_URL}assets/doom.gif" alt=""><div><b>Avengers: Doomsday · IMAX 3D</b><p>Fri 18 Dec · 08:30 PM · Audi 3</p><p>${CATS[ss[0].cat].name} · ${groupLabel(ss)}</p></div></div>
     <div class="ln"><span>${ss.length} × ${CATS[ss[0].cat].name} ticket</span><span>${fmt(sub)}</span></div>
     <div class="ln"><span>Convenience fee</span><span>${fmt(fee)}</span></div>

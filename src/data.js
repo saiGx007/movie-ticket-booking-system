@@ -57,7 +57,7 @@ export const rows = [];    // {id, cat, y, z, seats[], blocks:[[seat]]}
 // guarantee a nice free pair somewhere in the sweet spot
 ['F9','F10','E5','E6'].forEach(id => { const s = seats.find(q => q.id === id); if (s) s.taken = false; });
 
-export const state = { tickets:2, sel:[], hover:null, mode:'map', timeI:2 };
+export const state = { tickets:2, sel:[], hover:null, mode:'map', timeI:2, showId:null };
 
 // Showtimes: [time, format, fillingFast]
 export const TIMES = [['10:15 AM','IMAX 2D'],['01:40 PM','IMAX 2D'],['08:30 PM','IMAX 3D'],['10:55 PM','4DX',1],['11:50 PM','IMAX 2D',1]];

@@ -44,7 +44,7 @@ export async function apiRequest(path, { method = 'GET', body, authenticated = t
       ? payload.message
       : `The request failed with status ${response.status}.`;
 
-    if (response.status === 401 && code === 'TOKEN_EXPIRED') {
+    if (response.status === 401 && authenticated) {
       clearSession();
       window.dispatchEvent(new CustomEvent('auth:expired'));
     }

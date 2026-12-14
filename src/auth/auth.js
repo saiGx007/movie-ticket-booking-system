@@ -17,9 +17,31 @@ let previousFocus = null;
 let pending = false;
 let mounted = false;
 let bodyOverflow = '';
+let sessionCheck = null;
 
 export function isAuthenticated() {
   return Boolean(getAccessToken() && getUser());
+}
+
+export async function verifyCurrentSession() {
+  const token = getAccessToken();
+  if (!token) return false;
+  if (sessionCheck?.token === token) return sessionCheck.promise;
+
+  const promise = (async () => {
+    const user = await getCurrentUser();
+    if (getAccessToken() !== token) return false;
+    setSession(token, user);
+    renderAuthControl();
+    return true;
+  })();
+  sessionCheck = { token, promise };
+
+  try {
+    return await promise;
+  } finally {
+    if (sessionCheck?.promise === promise) sessionCheck = null;
+  }
 }
 
 export function openAuthDialog(nextMode = 'login', notice = '') {
@@ -33,11 +55,12 @@ export function openAuthDialog(nextMode = 'login', notice = '') {
   document.getElementById('auth-email')?.focus();
 }
 
-function closeAuthDialog() {
+function closeAuthDialog(cancelled = true) {
   if (!overlay || overlay.hidden) return;
   overlay.hidden = true;
   document.body.style.overflow = bodyOverflow;
   if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+  if (cancelled) window.dispatchEvent(new Event('auth:cancelled'));
 }
 
 function setStatus(message, kind = 'info') {
@@ -235,7 +258,8 @@ async function submitForm(form) {
     setSession(result.accessToken, result.user);
     renderAuthControl();
     setStatus(`Signed in as ${result.user.name}. Your current show and seat selection are unchanged.`, 'success');
-    closeAuthDialog();
+    closeAuthDialog(false);
+    window.dispatchEvent(new CustomEvent('auth:authenticated', { detail: { user: result.user } }));
   } catch (error) {
     if (error instanceof ApiError && error.code === 'EMAIL_EXISTS') {
       showFieldErrors({ email: authErrorMessage(error) });
@@ -311,11 +335,9 @@ async function refreshCurrentUser() {
   const token = getAccessToken();
   if (!token) return;
   try {
-    const user = await getCurrentUser();
-    setSession(token, user);
-    renderAuthControl();
+    await verifyCurrentSession();
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'TOKEN_EXPIRED') return;
+    if (error instanceof ApiError && error.status === 401) return;
     const message = error instanceof Error ? error.message : 'Could not verify the current session.';
     setStatus(`Could not verify your session: ${message}`, 'error');
     console.error('Authentication session check failed.', error);

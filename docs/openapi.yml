@@ -1,0 +1,1254 @@
+openapi: 3.0.3
+info:
+  title: Movie Ticket Booking System
+  version: 1.0.0
+  description: Phase 1. Configure VITE_API_BASE_URL as http://localhost:8080/api and include /api only
+    once. JSON uses camelCase and string IDs. Empty lists return []. Show dates use India local time (Asia/Kolkata).
+    Timestamps include a timezone. Examples assume a fixed clock. Use future shows for live tests. The
+    server calculates all prices and totals in integer paise. Divide by 100 for rupees. All errors include
+    code and message. Only seat conflicts require seatIds.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Authentication
+  - name: Cities
+  - name: Movies
+  - name: Shows
+  - name: Seats
+  - name: Bookings
+  - name: Payments
+  - name: Tickets
+security:
+  - bearerAuth: []
+paths:
+  /api/auth/signup:
+    post:
+      tags:
+        - Authentication
+      summary: Sign up
+      operationId: signUp
+      description: Require a nonblank name, valid email and password of at least 8 characters. Duplicate
+        email returns 409 EMAIL_EXISTS. Never return a password or hash.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+            example:
+              name: Sharan
+              email: sharan@example.com
+              password: DemoOnly!482
+      responses:
+        '201':
+          description: Sign up
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: U101
+                name: Sharan
+                email: sharan@example.com
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '409':
+          $ref: '#/components/responses/EMAIL_EXISTS'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+  /api/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Sign in
+      operationId: login
+      description: Wrong credentials return 401 INVALID_CREDENTIALS. The example token is a placeholder.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: sharan@example.com
+              password: DemoOnly!482
+      responses:
+        '200':
+          description: Sign in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Login'
+              example:
+                accessToken: example-token
+                user:
+                  id: U101
+                  name: Sharan
+                  email: sharan@example.com
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/INVALID_CREDENTIALS'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+  /api/auth/me:
+    get:
+      tags:
+        - Authentication
+      summary: Get the current user
+      operationId: getCurrentUser
+      description: On logout clear the token. On expiry ask the user to log in again and retain the chosen
+        show.
+      responses:
+        '200':
+          description: Get the current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: U101
+                name: Sharan
+                email: sharan@example.com
+        '401':
+          $ref: '#/components/responses/TOKEN_EXPIRED'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+  /api/cities:
+    get:
+      tags:
+        - Cities
+      summary: List cities
+      operationId: listCities
+      description: Ask before using device location. Always offer manual city selection. Send cityId to
+        the API.
+      security: []
+      responses:
+        '200':
+          description: List cities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/City'
+              example:
+                - cityId: C1
+                  name: Mumbai
+                - cityId: C2
+                  name: Hyderabad
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+  /api/movies:
+    get:
+      tags:
+        - Movies
+      summary: List movies by city
+      operationId: listMovies
+      description: Use a fallback image for a null poster. Keep title search, genre and language filters
+        on the website.
+      security: []
+      parameters:
+        - name: cityId
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Id'
+          example: C1
+      responses:
+        '200':
+          description: List movies by city
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Movie'
+              example:
+                - movieId: M1
+                  title: 'Avengers: Doomsday'
+                  cert: UA16+
+                  lang: English
+                  genres:
+                    - Action
+                    - Adventure
+                    - Fantasy
+                  poster: null
+                  likes: 1.2M+
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+  /api/shows:
+    get:
+      tags:
+        - Shows
+      summary: List showtimes
+      operationId: listShows
+      description: All three filters are required. Group shows by theatreId. Open `index.html?show=S101`
+        with the returned showId. Suggested seats in the URL must be checked again.
+      security: []
+      parameters:
+        - name: movieId
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Id'
+          example: M1
+        - name: cityId
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Id'
+          example: C1
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            description: India local date
+          example: '2026-12-20'
+      responses:
+        '200':
+          description: List showtimes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Show'
+              example:
+                - showId: S101
+                  movieId: M1
+                  cityId: C1
+                  theatreId: aur-lp
+                  theatre: Aurora Cinemas
+                  area: Lower Parel
+                  screen: Screen 1
+                  startsAt: '2026-12-20T20:30:00+05:30'
+                  format: IMAX 3D
+                  lang: English
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+  /api/shows/{showId}/seats:
+    get:
+      tags:
+        - Seats
+      summary: Get the full seat map
+      operationId: getShowSeats
+      description: |-
+        Example path /shows/S101/seats. This example shows two seats. The live endpoint returns the full map.
+
+
+
+        Match `src/data.js` by seatId. Use lowercase category keys classic, prime, recliner. Display the corresponding names Classic, Prime, Recliner. Rows A–C cost ₹240, D–H ₹380 and J ₹650 in the sample layout. Rows A–H have 18 seats each and J has 14. Never use an array position as the seat ID. Only AVAILABLE seats are selectable. HELD and BOOKED seats are unavailable. Replace random availability in the live flow.
+      security: []
+      parameters:
+        - name: showId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Id'
+          example: S101
+      responses:
+        '200':
+          description: Get the full seat map
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeatMap'
+              example:
+                showId: S101
+                movieId: M1
+                title: 'Avengers: Doomsday'
+                theatre: Aurora Cinemas
+                screen: Screen 1
+                cityId: C1
+                startsAt: '2026-12-20T20:30:00+05:30'
+                format: IMAX 3D
+                lang: English
+                seats:
+                  - seatId: F9
+                    category: prime
+                    pricePaise: 38000
+                    status: AVAILABLE
+                  - seatId: F10
+                    category: prime
+                    pricePaise: 38000
+                    status: AVAILABLE
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '404':
+          $ref: '#/components/responses/SHOW_NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+  /api/bookings/hold:
+    post:
+      tags:
+        - Bookings
+      summary: Hold seats for five minutes
+      operationId: holdSeats
+      description: |-
+        - Require distinct, valid seat IDs and a future show. Reserve the whole group or none of it. Lock rows by showId and seatId in one transaction. The same seat at another show remains independent.
+        - Hold for five minutes from server time. Refresh availability after a conflict or expiry. The client countdown uses expiresAt.
+        - Match the current checkout rounding in `src/seatMap.js`. Round the 6% fee to whole rupees, then round 18% of that fee to whole rupees. Example ₹760 + ₹46 + ₹8 = ₹814. These are demo rules.
+        - Concurrent requests for F9 must yield one success and one 409 SEAT_UNAVAILABLE. Never accept totals from the browser.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HoldRequest'
+            example:
+              showId: S101
+              seatIds:
+                - F9
+                - F10
+      responses:
+        '201':
+          description: Hold seats for five minutes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Hold'
+              example:
+                bookingId: B101
+                showId: S101
+                seatIds:
+                  - F9
+                  - F10
+                status: HELD
+                expiresAt: '2026-12-20T19:05:00+05:30'
+                subtotalPaise: 76000
+                feePaise: 4600
+                gstPaise: 800
+                totalPaise: 81400
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/TOKEN_EXPIRED'
+        '404':
+          $ref: '#/components/responses/SHOW_NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/SEAT_UNAVAILABLE'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+  /api/payments/order:
+    post:
+      tags:
+        - Payments
+      summary: Create or reuse a test payment order
+      operationId: createPaymentOrder
+      description: Booking owner only. Use Razorpay test mode. Reuse an existing pending order on retry
+        with 200. Keep the secret on the server. Reject expired holds.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+            example:
+              bookingId: B101
+      responses:
+        '201':
+          description: New pending order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentOrder'
+              example:
+                bookingId: B101
+                orderId: order_demo101
+                amountPaise: 81400
+                currency: INR
+                keyId: rzp_test_example
+        '200':
+          description: Existing pending order reused
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentOrder'
+              example:
+                bookingId: B101
+                orderId: order_demo101
+                amountPaise: 81400
+                currency: INR
+                keyId: rzp_test_example
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/TOKEN_EXPIRED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '410':
+          $ref: '#/components/responses/HOLD_EXPIRED'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+        default:
+          description: Other errors. Specific codes for additional failure cases are unspecified.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/payments/verify:
+    post:
+      tags:
+        - Payments
+      summary: Verify a captured payment
+      operationId: verifyPayment
+      description: Booking owner only. Map the provider callback fields to the names above. Verify against
+        the stored order, signature, amount, currency and captured payment status. Confirm once and mark
+        seats BOOKED together. Repeat callbacks return the same confirmation. Failed verification never
+        issues a ticket. If payment arrives after expiry, flag it for refund review. Remove the simulated
+        Pay timer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+            example:
+              bookingId: B101
+              orderId: order_demo101
+              paymentId: pay_demo101
+              signature: example-only
+      responses:
+        '200':
+          description: Verify a captured payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Confirmation'
+              example:
+                bookingId: B101
+                status: CONFIRMED
+                paymentId: pay_demo101
+                totalPaise: 81400
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/TOKEN_EXPIRED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '410':
+          $ref: '#/components/responses/HOLD_EXPIRED'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+        default:
+          description: Other errors. Specific codes for additional failure cases are unspecified.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/bookings/me:
+    get:
+      tags:
+        - Bookings
+      summary: List my bookings
+      operationId: listMyBookings
+      description: Return only the current user's bookings, newest first.
+      responses:
+        '200':
+          description: List my bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookingSummary'
+              example:
+                - bookingId: B101
+                  showId: S101
+                  title: 'Avengers: Doomsday'
+                  startsAt: '2026-12-20T20:30:00+05:30'
+                  seatIds:
+                    - F9
+                    - F10
+                  status: CONFIRMED
+                  totalPaise: 81400
+        '401':
+          $ref: '#/components/responses/TOKEN_EXPIRED'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+  /api/bookings/{id}:
+    get:
+      tags:
+        - Bookings
+      summary: Get my booking
+      operationId: getBooking
+      description: Booking owner only. Booking states are HELD, EXPIRED, CONFIRMED and CANCELLED. Email
+        states are PENDING, SENT and FAILED. Send one confirmation after payment. Email failure must not
+        undo the booking.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Id'
+          example: B101
+      responses:
+        '200':
+          description: Get my booking
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+              example:
+                bookingId: B101
+                showId: S101
+                title: 'Avengers: Doomsday'
+                theatre: Aurora Cinemas
+                screen: Screen 1
+                startsAt: '2026-12-20T20:30:00+05:30'
+                seatIds:
+                  - F9
+                  - F10
+                status: CONFIRMED
+                totalPaise: 81400
+                emailStatus: SENT
+                refundStatus: NONE
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/TOKEN_EXPIRED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+        default:
+          description: Other errors. Specific codes for additional failure cases are unspecified.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/bookings/{id}/qr:
+    get:
+      tags:
+        - Tickets
+      summary: Download the ticket QR
+      operationId: getTicketQr
+      description: Booking owner only. Return image/png with a real scannable QR containing only an opaque
+        ticket code. Fetch as a blob with the auth header. Replace the decorative QR. Only confirmed tickets
+        are valid.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Id'
+          example: B101
+      responses:
+        '200':
+          description: Download the ticket QR
+          content:
+            image/png:
+              schema:
+                $ref: '#/components/schemas/Binary'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/TOKEN_EXPIRED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+        default:
+          description: Other errors. Specific codes for additional failure cases are unspecified.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/bookings/{id}/pdf:
+    get:
+      tags:
+        - Tickets
+      summary: Download the ticket PDF
+      operationId: getTicketPdf
+      description: Booking owner only. Return application/pdf as a download with show details, seats,
+        booking ID and QR. Use the same access rules as the QR. Neither binary endpoint returns JSON on
+        success.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Id'
+          example: B101
+      responses:
+        '200':
+          description: Download the ticket PDF
+          content:
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Binary'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/TOKEN_EXPIRED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+        default:
+          description: Other errors. Specific codes for additional failure cases are unspecified.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/tickets/validate:
+    post:
+      tags:
+        - Tickets
+      summary: Validate a ticket (staff only)
+      operationId: validateTicket
+      description: Staff only. Only confirmed tickets are valid. Unknown codes return 404 TICKET_NOT_FOUND.
+        Cancelled codes return 409 TICKET_INVALID.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidateRequest'
+            example:
+              ticketCode: demo-ticket-code
+      responses:
+        '200':
+          description: Validate a ticket (staff only)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketValidation'
+              example:
+                valid: true
+                bookingId: B101
+                showId: S101
+                seatIds:
+                  - F9
+                  - F10
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/TOKEN_EXPIRED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/TICKET_NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/TICKET_INVALID'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+  /api/bookings/{id}/cancel:
+    post:
+      tags:
+        - Bookings
+      summary: Cancel my booking
+      operationId: cancelBooking
+      description: |-
+        Booking owner only. No request body. Allow cancellation of confirmed bookings before showtime. Release seats and invalidate ticket together. Repeated cancellation returns the same result without a second refund request.
+
+
+
+        Refund states are NONE, PENDING, REFUNDED and FAILED. Only show a completed refund after confirmation.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Id'
+          example: B101
+      responses:
+        '200':
+          description: Cancel my booking
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cancellation'
+              example:
+                bookingId: B101
+                status: CANCELLED
+                refundStatus: PENDING
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/TOKEN_EXPIRED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+        default:
+          description: Other errors. Specific codes for additional failure cases are unspecified.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: The server identifies the current user from the token. Booking access is owner-only.
+        Ticket validation requires staff access.
+  schemas:
+    Id:
+      type: string
+      minLength: 1
+    Timestamp:
+      type: string
+      format: date-time
+      description: ISO 8601 timestamp with UTC offset or Z.
+    Paise:
+      type: integer
+      format: int64
+      minimum: 0
+    SeatIds:
+      type: array
+      items:
+        $ref: '#/components/schemas/Id'
+      minItems: 1
+      uniqueItems: true
+    BookingStatus:
+      type: string
+      enum:
+        - HELD
+        - EXPIRED
+        - CONFIRMED
+        - CANCELLED
+    RefundStatus:
+      type: string
+      enum:
+        - NONE
+        - PENDING
+        - REFUNDED
+        - FAILED
+    Binary:
+      type: string
+      format: binary
+    Seat:
+      type: object
+      required:
+        - seatId
+        - category
+        - pricePaise
+        - status
+      properties:
+        seatId:
+          $ref: '#/components/schemas/Id'
+        category:
+          type: string
+          enum:
+            - classic
+            - prime
+            - recliner
+        pricePaise:
+          $ref: '#/components/schemas/Paise'
+        status:
+          type: string
+          enum:
+            - AVAILABLE
+            - HELD
+            - BOOKED
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        seatIds:
+          $ref: '#/components/schemas/SeatIds'
+    SeatConflict:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          required:
+            - seatIds
+          properties:
+            seatIds:
+              $ref: '#/components/schemas/SeatIds'
+            code:
+              type: string
+              enum:
+                - SEAT_UNAVAILABLE
+    SignupRequest:
+      type: object
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+          pattern: \S
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 8
+    User:
+      type: object
+      required:
+        - id
+        - name
+        - email
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          writeOnly: true
+    Login:
+      type: object
+      required:
+        - accessToken
+        - user
+      properties:
+        accessToken:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+    City:
+      type: object
+      required:
+        - cityId
+        - name
+      properties:
+        cityId:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+    Movie:
+      type: object
+      required:
+        - movieId
+        - title
+        - cert
+        - lang
+        - genres
+        - poster
+        - likes
+      properties:
+        movieId:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+        cert:
+          type: string
+        lang:
+          type: string
+        genres:
+          type: array
+          items:
+            type: string
+        poster:
+          type: string
+          nullable: true
+        likes:
+          type: string
+    Show:
+      type: object
+      required:
+        - showId
+        - movieId
+        - cityId
+        - theatreId
+        - theatre
+        - area
+        - screen
+        - startsAt
+        - format
+        - lang
+      properties:
+        showId:
+          $ref: '#/components/schemas/Id'
+        movieId:
+          $ref: '#/components/schemas/Id'
+        cityId:
+          $ref: '#/components/schemas/Id'
+        theatreId:
+          $ref: '#/components/schemas/Id'
+        theatre:
+          type: string
+        area:
+          type: string
+        screen:
+          type: string
+        startsAt:
+          $ref: '#/components/schemas/Timestamp'
+        format:
+          type: string
+        lang:
+          type: string
+    SeatMap:
+      type: object
+      required:
+        - showId
+        - movieId
+        - title
+        - theatre
+        - screen
+        - cityId
+        - startsAt
+        - format
+        - lang
+        - seats
+      properties:
+        showId:
+          $ref: '#/components/schemas/Id'
+        movieId:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+        theatre:
+          type: string
+        screen:
+          type: string
+        cityId:
+          $ref: '#/components/schemas/Id'
+        startsAt:
+          $ref: '#/components/schemas/Timestamp'
+        format:
+          type: string
+        lang:
+          type: string
+        seats:
+          type: array
+          items:
+            $ref: '#/components/schemas/Seat'
+    HoldRequest:
+      type: object
+      required:
+        - showId
+        - seatIds
+      properties:
+        showId:
+          $ref: '#/components/schemas/Id'
+        seatIds:
+          $ref: '#/components/schemas/SeatIds'
+    Hold:
+      type: object
+      required:
+        - bookingId
+        - showId
+        - seatIds
+        - status
+        - expiresAt
+        - subtotalPaise
+        - feePaise
+        - gstPaise
+        - totalPaise
+      properties:
+        bookingId:
+          $ref: '#/components/schemas/Id'
+        showId:
+          $ref: '#/components/schemas/Id'
+        seatIds:
+          $ref: '#/components/schemas/SeatIds'
+        status:
+          type: string
+          enum:
+            - HELD
+        expiresAt:
+          $ref: '#/components/schemas/Timestamp'
+        subtotalPaise:
+          $ref: '#/components/schemas/Paise'
+        feePaise:
+          $ref: '#/components/schemas/Paise'
+        gstPaise:
+          $ref: '#/components/schemas/Paise'
+        totalPaise:
+          $ref: '#/components/schemas/Paise'
+    OrderRequest:
+      type: object
+      required:
+        - bookingId
+      properties:
+        bookingId:
+          $ref: '#/components/schemas/Id'
+    PaymentOrder:
+      type: object
+      required:
+        - bookingId
+        - orderId
+        - amountPaise
+        - currency
+        - keyId
+      properties:
+        bookingId:
+          $ref: '#/components/schemas/Id'
+        orderId:
+          $ref: '#/components/schemas/Id'
+        amountPaise:
+          $ref: '#/components/schemas/Paise'
+        currency:
+          type: string
+          enum:
+            - INR
+        keyId:
+          $ref: '#/components/schemas/Id'
+    VerifyRequest:
+      type: object
+      required:
+        - bookingId
+        - orderId
+        - paymentId
+        - signature
+      properties:
+        bookingId:
+          $ref: '#/components/schemas/Id'
+        orderId:
+          $ref: '#/components/schemas/Id'
+        paymentId:
+          $ref: '#/components/schemas/Id'
+        signature:
+          type: string
+    Confirmation:
+      type: object
+      required:
+        - bookingId
+        - status
+        - paymentId
+        - totalPaise
+      properties:
+        bookingId:
+          $ref: '#/components/schemas/Id'
+        status:
+          type: string
+          enum:
+            - CONFIRMED
+        paymentId:
+          $ref: '#/components/schemas/Id'
+        totalPaise:
+          $ref: '#/components/schemas/Paise'
+    BookingSummary:
+      type: object
+      required:
+        - bookingId
+        - showId
+        - title
+        - startsAt
+        - seatIds
+        - status
+        - totalPaise
+      properties:
+        bookingId:
+          $ref: '#/components/schemas/Id'
+        showId:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+        startsAt:
+          $ref: '#/components/schemas/Timestamp'
+        seatIds:
+          $ref: '#/components/schemas/SeatIds'
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        totalPaise:
+          $ref: '#/components/schemas/Paise'
+    Booking:
+      type: object
+      required:
+        - bookingId
+        - showId
+        - title
+        - theatre
+        - screen
+        - startsAt
+        - seatIds
+        - status
+        - totalPaise
+        - emailStatus
+        - refundStatus
+      properties:
+        bookingId:
+          $ref: '#/components/schemas/Id'
+        showId:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+        theatre:
+          type: string
+        screen:
+          type: string
+        startsAt:
+          $ref: '#/components/schemas/Timestamp'
+        seatIds:
+          $ref: '#/components/schemas/SeatIds'
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        totalPaise:
+          $ref: '#/components/schemas/Paise'
+        emailStatus:
+          type: string
+          enum:
+            - PENDING
+            - SENT
+            - FAILED
+        refundStatus:
+          $ref: '#/components/schemas/RefundStatus'
+    ValidateRequest:
+      type: object
+      required:
+        - ticketCode
+      properties:
+        ticketCode:
+          type: string
+    TicketValidation:
+      type: object
+      required:
+        - valid
+        - bookingId
+        - showId
+        - seatIds
+      properties:
+        valid:
+          type: boolean
+        bookingId:
+          $ref: '#/components/schemas/Id'
+        showId:
+          $ref: '#/components/schemas/Id'
+        seatIds:
+          $ref: '#/components/schemas/SeatIds'
+    Cancellation:
+      type: object
+      required:
+        - bookingId
+        - status
+        - refundStatus
+      properties:
+        bookingId:
+          $ref: '#/components/schemas/Id'
+        status:
+          type: string
+          enum:
+            - CANCELLED
+        refundStatus:
+          $ref: '#/components/schemas/RefundStatus'
+  responses:
+    INVALID_INPUT:
+      description: Highlight invalid fields
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: INVALID_INPUT
+            message: Invalid input.
+    TOKEN_EXPIRED:
+      description: Prompt login and retain the chosen show
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: TOKEN_EXPIRED
+            message: Token expired.
+    FORBIDDEN:
+      description: Deny access
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: FORBIDDEN
+            message: Forbidden.
+    SHOW_NOT_FOUND:
+      description: Return to show selection
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: SHOW_NOT_FOUND
+            message: Show not found.
+    SEAT_UNAVAILABLE:
+      description: Refresh the map
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SeatConflict'
+          example:
+            code: SEAT_UNAVAILABLE
+            message: F9 is no longer available.
+            seatIds:
+              - F9
+    HOLD_EXPIRED:
+      description: Start a new hold
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: HOLD_EXPIRED
+            message: Hold expired.
+    INTERNAL_ERROR:
+      description: Show a retry option
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: INTERNAL_ERROR
+            message: Internal error.
+    EMAIL_EXISTS:
+      description: Email already registered
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: EMAIL_EXISTS
+            message: Email exists.
+    INVALID_CREDENTIALS:
+      description: Incorrect email or password
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: INVALID_CREDENTIALS
+            message: Invalid credentials.
+    TICKET_NOT_FOUND:
+      description: Unknown ticket code
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: TICKET_NOT_FOUND
+            message: Ticket not found.
+    TICKET_INVALID:
+      description: Ticket cancelled
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: TICKET_INVALID
+            message: Ticket invalid.

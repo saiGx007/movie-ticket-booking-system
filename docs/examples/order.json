@@ -1,0 +1,7 @@
+{
+  "bookingId": "B101",
+  "orderId": "order_demo101",
+  "amountPaise": 81400,
+  "currency": "INR",
+  "keyId": "rzp_test_example"
+}

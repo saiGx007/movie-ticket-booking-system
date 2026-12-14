@@ -1,0 +1,8 @@
+{
+  "accessToken": "example-token",
+  "user": {
+    "id": "U101",
+    "name": "Sharan",
+    "email": "sharan@example.com"
+  }
+}

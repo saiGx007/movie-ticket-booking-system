@@ -1,0 +1,25 @@
+{
+  "showId": "S101",
+  "movieId": "M1",
+  "title": "Avengers: Doomsday",
+  "theatre": "Aurora Cinemas",
+  "screen": "Screen 1",
+  "cityId": "C1",
+  "startsAt": "2026-12-20T20:30:00+05:30",
+  "format": "IMAX 3D",
+  "lang": "English",
+  "seats": [
+    {
+      "seatId": "F9",
+      "category": "prime",
+      "pricePaise": 38000,
+      "status": "AVAILABLE"
+    },
+    {
+      "seatId": "F10",
+      "category": "prime",
+      "pricePaise": 38000,
+      "status": "AVAILABLE"
+    }
+  ]
+}

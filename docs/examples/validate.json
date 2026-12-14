@@ -1,0 +1,9 @@
+{
+  "valid": true,
+  "bookingId": "B101",
+  "showId": "S101",
+  "seatIds": [
+    "F9",
+    "F10"
+  ]
+}

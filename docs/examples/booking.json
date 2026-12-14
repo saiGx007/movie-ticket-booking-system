@@ -1,0 +1,16 @@
+{
+  "bookingId": "B101",
+  "showId": "S101",
+  "title": "Avengers: Doomsday",
+  "theatre": "Aurora Cinemas",
+  "screen": "Screen 1",
+  "startsAt": "2026-12-20T20:30:00+05:30",
+  "seatIds": [
+    "F9",
+    "F10"
+  ],
+  "status": "CONFIRMED",
+  "totalPaise": 81400,
+  "emailStatus": "SENT",
+  "refundStatus": "NONE"
+}

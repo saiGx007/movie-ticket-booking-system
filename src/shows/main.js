@@ -81,7 +81,7 @@ function updateMovie(movie) {
   $('#metaDot').hidden = !movie?.genres?.length;
   $('#genres').textContent = Array.isArray(movie?.genres) ? movie.genres.join(' · ') : '';
   $('#likes').textContent = movie?.likes ? `${movie.likes} Likes` : '';
-  document.title = movie ? `${title} — Showtimes` : 'Showtimes — CineBook';
+  document.title = movie ? `${title} — Showtimes` : 'Showtimes — SpotLight';
 
   const poster = $('#posterImage');
   poster.alt = movie ? `${movie.title} poster` : '';

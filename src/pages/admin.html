@@ -1,11 +1,21 @@
-<header><a href="./movies">← Movies</a><strong>CineBook</strong><div id="auth-root" data-placement="topbar"></div></header>
+<header><a href="./movies">← Movies</a><strong>SpotLight</strong></header>
   <main>
     <small>ADMINISTRATION</small>
-    <h1>Accounts & bookings</h1>
-    <p id="message" role="status"></p>
-    <button id="signin" hidden>Sign in</button>
+    <section id="login-panel">
+      <h1>Administrator sign in</h1>
+      <p id="login-status" role="status" aria-live="polite"></p>
+      <form id="admin-login">
+        <label for="admin-email">Email address</label>
+        <input id="admin-email" name="email" type="email" autocomplete="username" required>
+        <label for="admin-password">Password</label>
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Sign in</button>
+      </form>
+    </section>
     <section hidden id="dashboard">
-      <div class="toolbar"><span id="stats"></span><button id="refresh">Refresh</button></div>
+      <h1>Accounts & bookings</h1>
+      <p id="message" role="status" aria-live="polite"></p>
+      <div class="toolbar"><span id="stats"></span><div><button id="refresh">Refresh</button> <button id="signout">Sign out</button></div></div>
       <div class="columns">
         <aside>
           <input id="search" type="search" placeholder="Search name or email" aria-label="Search accounts">

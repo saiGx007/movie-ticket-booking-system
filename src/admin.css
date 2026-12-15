@@ -11,6 +11,10 @@ main small { font-size:12px; letter-spacing:.04em }
 main button, main input { color:inherit; font:inherit; background:#161e1a; padding:10px 16px; border:1px solid #344239; border-radius:12px }
 main button { cursor:pointer }
 main button:hover, main button[aria-pressed=true] { background:#173728; border-color:#58c28c }
+#admin-login { display:grid; gap:10px; max-width:420px; margin-top:20px }
+#admin-login input { width:100%; margin-bottom:8px }
+#admin-login button { justify-self:start; min-width:120px }
+#login-status { color:#edc790 }
 .columns { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 3fr); gap:20px; margin-top:20px }
 aside, #history { background:#101512; border:1px solid #263129; padding:18px; border-radius:20px; overflow-wrap:anywhere }
 aside { align-self:start }

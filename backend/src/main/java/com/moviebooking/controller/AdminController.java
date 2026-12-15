@@ -25,10 +25,7 @@ public class AdminController {
                           long bookingCount, long confirmedCount) {}
 
     private void requireAdmin(Jwt jwt) {
-        boolean admin = Boolean.TRUE.equals(db.queryForObject(
-                "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND role IN ('ADMIN','STAFF_ADMIN'))",
-                Boolean.class, jwt.getSubject()));
-        if (!admin) throw CheckoutException.forbidden();
+        if (!"ADMIN".equals(jwt.getClaimAsString("role"))) throw CheckoutException.forbidden();
     }
 
     @GetMapping

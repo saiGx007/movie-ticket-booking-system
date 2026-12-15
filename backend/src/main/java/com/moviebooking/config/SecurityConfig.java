@@ -69,7 +69,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/cities", "/api/movies", "/posters/*.svg",
                                 "/api/shows", "/api/shows/*/seats").permitAll()
-                        .requestMatchers("/api/auth/signup", "/api/auth/login",
+                        .requestMatchers("/api/auth/signup", "/api/auth/login", "/api/admin/login",
                                 "/demo/**", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/error").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(unauthorized))

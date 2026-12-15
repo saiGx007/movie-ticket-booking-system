@@ -1,4 +1,4 @@
-# Movie Booking backend
+# SpotLight backend
 
 Use Java 17 with java.exe on PATH and Docker Desktop running Linux containers. Start in Windows PowerShell. Check that java -version reports 17. No global Maven installation is needed.
 
@@ -14,17 +14,19 @@ if (!(Test-Path .env)) {
         $rng.Dispose()
         [Convert]::ToBase64String($bytes)
     }
-    @("POSTGRES_USER=movie_app", "POSTGRES_PASSWORD=$(New-MovieSecret)", "JWT_SECRET=$(New-MovieSecret)") | Set-Content .env -Encoding ascii
+    @("POSTGRES_USER=movie_app", "POSTGRES_PASSWORD=$(New-MovieSecret)", "JWT_SECRET=$(New-MovieSecret)", "ADMIN_EMAIL=", "ADMIN_PASSWORD=") | Set-Content .env -Encoding ascii
 }
-docker compose up -d --wait
-.\mvnw.cmd spring-boot:run
+# Set ADMIN_EMAIL and ADMIN_PASSWORD in this ignored file before starting.
+docker compose up -d --build --wait
 ```
 
-The script creates a local ignored .env only once. Compose and Spring read it from backend/. If you already created it, fill every field in .env.example in your .env. Use a separate random database password and a Base64 JWT_SECRET containing at least 32 random bytes. Environment variables override the file. Keep the database credentials consistent with the existing volume. Changing JWT_SECRET invalidates issued tokens.
+The script creates a local ignored .env only once. Compose passes it to PostgreSQL and the backend container. If you already created it, fill every field in .env.example in your .env. Use a separate random database password and a Base64 JWT_SECRET containing at least 32 random bytes. Set the administrator credentials only in this ignored file and never commit it. Environment variables override the file. Keep the database credentials consistent with the existing volume. Changing JWT_SECRET invalidates issued tokens.
 
-PostgreSQL 17 runs as movie-booking-postgres on localhost port 5433, mapped to container port 5432. The database is movie_booking_db. Flyway creates users and Hibernate validates the schema. The JVM runs in UTC to avoid legacy Windows timezone aliases. Vite origin defaults to http://localhost:5173.
+PostgreSQL 17 runs as movie-booking-postgres on localhost port 5433, mapped to container port 5432. The Spring Boot backend runs as movie-booking-backend on localhost port 8080 and connects to PostgreSQL over the Compose network. The database is movie_booking_db. Flyway creates users and Hibernate validates the schema. The JVM runs in UTC to avoid legacy Windows timezone aliases. Vite origin defaults to http://localhost:5173.
 
-Stop Spring with Ctrl+C. Run `docker compose stop` to stop PostgreSQL while retaining data.
+The admin page is available only at `/admin`. Its credentials come from `ADMIN_EMAIL` and `ADMIN_PASSWORD`; customer signup and account roles do not grant administrator access.
+
+Run `docker compose stop` to stop the backend and PostgreSQL while retaining data. For local Maven development instead, use `docker compose up -d --wait postgres` and then run `.\mvnw.cmd spring-boot:run` from backend/.
 
 ## Verify
 

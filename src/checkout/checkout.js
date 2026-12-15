@@ -136,7 +136,7 @@ function renderHold() {
   }
   $('movie-poster').alt = `${context.title || 'Movie'} poster`;
   $('back-to-seats').href = buildSeatReturnUrl();
-  document.title = `Checkout · ${context.title || 'CineBook'}`;
+  document.title = `Checkout · ${context.title || 'SpotLight'}`;
   if (holdExpired(hold)) {
     expireHold();
   } else {
@@ -374,7 +374,7 @@ async function showPaymentQr(order) {
   const dialog = $('payment-dialog');
   $('payment-amount').textContent = money(order.amountPaise);
   // Plain text only. This is neither a UPI payment URI nor an admission ticket.
-  await QRCode.toCanvas($('payment-qr'), 'CineBook demo only · ' + order.orderId, {
+  await QRCode.toCanvas($('payment-qr'), 'SpotLight demo only · ' + order.orderId, {
     width: 256, margin: 4, color: { dark: '#0a2119', light: '#ffffff' },
   });
   if (state.expired) return false;

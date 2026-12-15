@@ -1,3 +1,4 @@
+import './validation.css';
 import { validateTicket } from '../api/ticketApi.js';
 import { ApiError } from '../api/client.js';
 import { mountAuth } from '../auth/auth.js';

@@ -50,7 +50,7 @@ function render() {
     ? movies.map(movie => {
       const title = escapeHtml(movie.title);
       const genresText = (movie.genres || []).map(escapeHtml).join(' · ');
-      const href = `./shows.html?movie=${encodeURIComponent(movie.movieId)}`;
+      const href = `./shows?movie=${encodeURIComponent(movie.movieId)}`;
       return `<a class="movie live" href="${href}" aria-label="${title}, ${escapeHtml(genresText)}">
         <div class="poster"><img src="${escapeHtml(posterUrl(movie.poster, movie.title))}" alt="${title} poster" loading="lazy" />
           <span class="cert">${escapeHtml(movie.cert)}</span></div>

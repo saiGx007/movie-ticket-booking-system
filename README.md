@@ -36,7 +36,7 @@ npm.cmd ci
 npm.cmd run dev -- --port 5173 --strictPort
 ```
 
-Open [Movies](http://localhost:5173/movies.html), [My bookings](http://localhost:5173/bookings.html), [Staff validation](http://localhost:5173/staff-validation.html) or [Swagger UI](http://localhost:8080/swagger-ui.html). PostgreSQL 17 uses localhost port 5433, container port 5432 and database movie_booking_db. Flyway migrates the existing volume automatically. Keep secrets out of Vite variables. See [backend setup](backend/README.md) for optional SMTP and Docker settings.
+Open [Movies](http://localhost:5173/movies), [My bookings](http://localhost:5173/bookings), [Staff validation](http://localhost:5173/staff-validation) or [Swagger UI](http://localhost:8080/swagger-ui.html). PostgreSQL 17 uses localhost port 5433, container port 5432 and database movie_booking_db. Flyway migrates the existing volume automatically. Keep secrets out of Vite variables. See [backend setup](backend/README.md) for optional SMTP and Docker settings.
 
 ## Demo walkthrough
 
@@ -45,6 +45,12 @@ Open [Movies](http://localhost:5173/movies.html), [My bookings](http://localhost
 3. Register and sign in. Continue to hold seats. The server calculates the amount in integer paise and prevents competing reservations. Checkout uses the server expiry timestamp.
 4. Click **Pay securely**. A demo QR appears for 10 seconds. No scan or transfer is required. Cancel during the countdown or wait for the server to confirm the booking and issue the ticket.
 5. Open the QR and PDF in My bookings. Only a STAFF account can validate the opaque QR code. Public signup creates USER accounts. Cancel before showtime to release the seats, invalidate the ticket and start a simulated refund. Refresh to see REFUNDED.
+
+## Frontend routes
+
+React Router in `src/router.jsx` maps `/movies`, `/shows`, `/seats`, `/checkout`, `/bookings`, `/admin` and `/staff-validation` to templates in `src/pages`. The root URL still opens seat selection. Existing HTML bookmarks remain valid. Navigation reloads the document to reset page scripts and the Three.js loop.
+
+Deploy at the site root and configure the web server to serve `index.html` for frontend routes. Vite dev and preview handle this automatically.
 
 ## Architecture
 
@@ -83,7 +89,7 @@ erDiagram
 
 ## Administration
 
-Run `node backend/grant-admin.mjs` from the repository root once with Docker running. Enter your own registered email. Only grant access to trusted operators. Open [Admin panel](http://localhost:5173/admin.html) in the signed-in tab. The server checks for ADMIN or STAFF_ADMIN on each request. Promoting a STAFF account preserves its ticket validation access.
+Run `node backend/grant-admin.mjs` from the repository root once with Docker running. Enter your own registered email. Only grant access to trusted operators. Open [Admin panel](http://localhost:5173/admin) in the signed-in tab. The server checks for ADMIN or STAFF_ADMIN on each request. Promoting a STAFF account preserves its ticket validation access.
 
 ## REST API
 
@@ -167,10 +173,7 @@ Browsers only autoplay muted video, so use the speaker button (top right) to tur
 ## Frontend structure
 
 ```
-├── index.html          page markup
-├── checkout.html       held-booking checkout and payment
-├── bookings.html       booking history and ticket access
-├── staff-validation.html staff ticket validation
+├── index.html          React entry point
 ├── src/
 │   ├── api/            shared client and contract API modules
 │   ├── booking/        hold state and expiry countdown

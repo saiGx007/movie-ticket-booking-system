@@ -1,21 +1,8 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="View your CineBook reservations and tickets." />
-  <title>My bookings — CineBook</title>
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./src/bookings/bookings.css" />
-</head>
-<body class="commerce-page">
-  <header class="commerce-nav">
-    <a class="brand" href="./movies.html" aria-label="CineBook home">CINEBOOK</a>
+<header class="commerce-nav">
+    <a class="brand" href="./movies" aria-label="CineBook home">CINEBOOK</a>
     <nav aria-label="Account navigation">
-      <a href="./movies.html">Movies</a>
-      <a href="./shows.html">Showtimes</a>
+      <a href="./movies">Movies</a>
+      <a href="./shows">Showtimes</a>
       <div id="auth-root" data-placement="topbar"></div>
     </nav>
   </header>
@@ -27,7 +14,7 @@
         <h1>My bookings</h1>
         <p>Every reservation, ticket and update in one place.</p>
       </div>
-      <a class="browse-link" href="./movies.html">Find a movie</a>
+      <a class="browse-link" href="./movies">Find a movie</a>
     </header>
 
     <p class="page-status" id="bookings-status" role="status" aria-live="polite">Loading your bookings…</p>
@@ -80,6 +67,3 @@
   </div>
 
   <div class="booking-toast" id="booking-toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./src/bookings/main.js"></script>
-</body>
-</html>

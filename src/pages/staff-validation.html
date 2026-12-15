@@ -1,21 +1,8 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Staff-only CineBook ticket validation." />
-  <title>Ticket validation — CineBook</title>
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./src/staff/validation.css" />
-</head>
-<body class="commerce-page">
-  <header class="commerce-nav">
-    <a class="brand" href="./movies.html" aria-label="CineBook home">CINEBOOK</a>
+<header class="commerce-nav">
+    <a class="brand" href="./movies" aria-label="CineBook home">CINEBOOK</a>
     <nav aria-label="Account navigation">
-      <a href="./movies.html">Movies</a>
-      <a href="./bookings.html">My bookings</a>
+      <a href="./movies">Movies</a>
+      <a href="./bookings">My bookings</a>
       <div id="auth-root" data-placement="topbar"></div>
     </nav>
   </header>
@@ -54,6 +41,3 @@
       <section class="validation-result" id="validation-result" aria-live="polite" hidden></section>
     </section>
   </main>
-  <script type="module" src="./src/staff/validation.js"></script>
-</body>
-</html>

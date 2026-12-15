@@ -1,3 +1,4 @@
+import './admin.css';
 import { mountAuth, isAuthenticated, openAuthDialog } from './auth/auth.js';
 import { apiRequest } from './api/client.js';
 

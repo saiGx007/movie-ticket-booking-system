@@ -119,7 +119,7 @@ function renderBookings() {
     const emptyMessage = state.bookings.length
       ? 'There are no bookings in this section.'
       : 'Bookings you make will appear here once they are available from the booking service.';
-    list.innerHTML = `<div class="empty-state"><h2>${state.bookings.length ? 'Nothing to show yet' : 'Your next cinema night awaits'}</h2><p>${emptyMessage}</p><a href="./movies.html">Browse movies</a></div>`;
+    list.innerHTML = `<div class="empty-state"><h2>${state.bookings.length ? 'Nothing to show yet' : 'Your next cinema night awaits'}</h2><p>${emptyMessage}</p><a href="./movies">Browse movies</a></div>`;
     return;
   }
 

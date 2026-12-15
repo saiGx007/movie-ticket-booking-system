@@ -346,7 +346,7 @@ function renderList() {
         city: state.city?.name || '',
         area: show.area || '',
       });
-      return `<a class="time" href="./index.html?${query}" aria-label="Select ${escapeHtml(formatShowTime(show))} show at ${escapeHtml(group.name)}, ${escapeHtml(show.screen)}">
+      return `<a class="time" href="./seats?${query}" aria-label="Select ${escapeHtml(formatShowTime(show))} show at ${escapeHtml(group.name)}, ${escapeHtml(show.screen)}">
       <b>${escapeHtml(formatShowTime(show))}</b><small>${escapeHtml(show.format)} · ${escapeHtml(show.lang)}</small><span>${escapeHtml(show.screen)}</span>
     </a>`;
     }).join('')}</div>
@@ -565,7 +565,7 @@ function closeSheet(sheet) {
 
 $('#summary').addEventListener('click', event => openSheet('#sheetPick', event.currentTarget));
 $('#filterBtn').addEventListener('click', event => openSheet('#sheetFilter', event.currentTarget));
-$('#allMovies').addEventListener('click', () => { window.location.href = './movies.html'; });
+$('#allMovies').addEventListener('click', () => { window.location.href = './movies'; });
 
 document.addEventListener('click', event => {
   const sheet = event.target.closest('.sheet');

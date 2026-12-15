@@ -99,8 +99,8 @@ function renderAuthControl() {
       </button>
       <div class="auth-profile-menu" id="auth-profile-menu" role="menu" hidden>
         <span class="auth-profile-email"></span>
-        <a href="./bookings.html" role="menuitem">My bookings</a>
-        <a href="./admin.html" role="menuitem">Admin panel</a>
+        <a href="./bookings" role="menuitem">My bookings</a>
+        <a href="./admin" role="menuitem">Admin panel</a>
         <button type="button" role="menuitem" data-auth-logout>Sign out</button>
       </div>
     </div>
@@ -370,7 +370,7 @@ export function mountAuth() {
       clearSession();
       clearActiveHold();
       if (document.querySelector('#booking-list, #checkout-layout, #ticket-form, #dashboard')) {
-        window.location.replace('./movies.html');
+        window.location.replace('./movies');
         return;
       }
       renderAuthControl();

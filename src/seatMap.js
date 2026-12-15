@@ -621,7 +621,7 @@ async function openSheet() {
 
     checkoutResumePending = false;
     if (hasActiveHold && !holdExpired(existingHold.hold)) {
-      const url = new URL('./checkout.html', window.location.href);
+      const url = new URL('./checkout', window.location.href);
       url.searchParams.set('bookingId', existingHold.hold.bookingId);
       window.location.assign(url);
       return;
@@ -673,7 +673,7 @@ async function openSheet() {
       cityName,
       area: showArea || '',
     });
-    const url = new URL('./checkout.html', window.location.href);
+    const url = new URL('./checkout', window.location.href);
     url.searchParams.set('bookingId', hold.bookingId);
     window.location.assign(url);
   } catch (error) {

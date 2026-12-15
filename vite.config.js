@@ -1,18 +1,14 @@
 import { defineConfig } from 'vite';
 
-// Emit each public discovery, booking, and staff entry point.
 export default defineConfig({
-  build: {
-    rollupOptions: {
-      input: {
-        main: 'index.html',
-        shows: 'shows.html',
-        movies: 'movies.html',
-        checkout: 'checkout.html',
-        admin: 'admin.html',
-        bookings: 'bookings.html',
-        staffValidation: 'staff-validation.html',
-      },
+  plugins: [{
+    name: 'legacy-html-links',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      // Preserve bookmarked HTML URLs on static hosts.
+      for (const page of ['movies', 'shows', 'checkout', 'bookings', 'admin', 'staff-validation']) {
+        this.emitFile({ type: 'asset', fileName: page + '.html', source: bundle['index.html'].source });
+      }
     },
-  },
+  }],
 });

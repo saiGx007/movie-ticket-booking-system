@@ -94,7 +94,7 @@ function setTicketNotice(message, kind = 'info') {
 }
 
 function buildSeatReturnUrl() {
-  const url = new URL('./index.html', window.location.href);
+  const url = new URL('./seats', window.location.href);
   if (holdRecord) {
     url.searchParams.set('show', holdRecord.hold.showId);
     url.searchParams.set('seats', holdRecord.hold.seatIds.join(','));

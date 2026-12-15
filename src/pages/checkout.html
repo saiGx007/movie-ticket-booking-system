@@ -1,21 +1,8 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Review your CineBook reservation and complete a simulated demo payment." />
-  <title>Checkout — CineBook</title>
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./src/checkout/checkout.css" />
-</head>
-<body class="commerce-page">
-  <header class="commerce-nav">
-    <a class="brand" href="./movies.html" aria-label="CineBook home">CINEBOOK</a>
+<header class="commerce-nav">
+    <a class="brand" href="./movies" aria-label="CineBook home">CINEBOOK</a>
     <nav aria-label="Account navigation">
-      <a href="./movies.html">Movies</a>
-      <a href="./bookings.html">My bookings</a>
+      <a href="./movies">Movies</a>
+      <a href="./bookings">My bookings</a>
       <div id="auth-root" data-placement="topbar"></div>
     </nav>
   </header>
@@ -88,7 +75,7 @@
         <p class="checkout-status compact" id="attempt-transaction" role="status" aria-live="polite"></p>
         <button class="primary-button" id="pay-button" type="button" disabled>Loading reservation…</button>
         <button class="secondary-button retry-button" id="retry-verification" type="button" hidden>Retry confirmation</button>
-        <a class="back-link" id="back-to-seats" href="./movies.html">Back to seat selection</a>
+        <a class="back-link" id="back-to-seats" href="./movies">Back to seat selection</a>
       </section>
     </section>
 
@@ -113,8 +100,8 @@
       <button class="secondary-button" id="retry-booking-details" type="button" hidden>Retry booking details</button>
       <div class="success-actions">
         <button class="secondary-button" id="download-pdf" type="button">Download PDF ticket</button>
-        <a class="primary-button as-link" href="./bookings.html">View my bookings</a>
-        <a class="back-link" href="./movies.html">Back to movies</a>
+        <a class="primary-button as-link" href="./bookings">View my bookings</a>
+        <a class="back-link" href="./movies">Back to movies</a>
       </div>
     </section>
   </main>
@@ -127,7 +114,3 @@
       <img id="large-qr" alt="Backend-generated scannable ticket QR code" />
     </section>
   </div>
-
-  <script type="module" src="./src/checkout/checkout.js"></script>
-</body>
-</html>

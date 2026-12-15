@@ -1,8 +1,8 @@
 import './admin.css';
-import { mountAuth, isAuthenticated, openAuthDialog } from './auth/auth.js';
 import { apiRequest } from './api/client.js';
 
 const $ = id => document.getElementById(id);
+const TOKEN_KEY = 'spotlight-admin-access-token';
 const dates = new Intl.DateTimeFormat('en-IN', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata',
 });
@@ -10,6 +10,32 @@ const prices = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'IN
 let accounts = [];
 let selected;
 let version = 0;
+let signingIn = false;
+
+function readToken() {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY);
+  } catch (error) {
+    console.warn('Could not restore the administrator session.', error);
+    return null;
+  }
+}
+
+let adminToken = readToken();
+
+function saveToken(token) {
+  adminToken = token;
+  try {
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
+  } catch (error) {
+    console.warn('Could not persist the administrator session.', error);
+  }
+}
+
+function adminRequest(path) {
+  return apiRequest(path, { accessToken: adminToken });
+}
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -17,7 +43,7 @@ function element(tag, text) {
   return node;
 }
 
-function clearPanel(message) {
+function showLogin(message = '') {
   version++;
   accounts = [];
   selected = null;
@@ -25,14 +51,17 @@ function clearPanel(message) {
   $('history').replaceChildren();
   $('stats').textContent = $('search').value = '';
   $('dashboard').hidden = true;
-  $('signin').hidden = isAuthenticated();
-  $('message').textContent = message;
+  $('login-panel').hidden = false;
+  $('login-status').textContent = message;
 }
 
 function handleError(error) {
-  if (error.status === 403) clearPanel('Admin access required. Sign out to change accounts.');
-  else if (!isAuthenticated()) clearPanel('Sign in with your admin account.');
-  else $('message').textContent = 'Could not load data. Please refresh.';
+  if (error.status === 401 || error.status === 403) {
+    saveToken(null);
+    showLogin('Sign in with the administrator credentials to continue.');
+  } else {
+    $('message').textContent = 'Could not load data. Please refresh.';
+  }
 }
 
 async function selectAccount(account) {
@@ -49,7 +78,7 @@ async function selectAccount(account) {
   const loading = element('p', 'Loading bookings…');
   panel.append(loading);
   try {
-    const items = await apiRequest('/admin/accounts/' + encodeURIComponent(account.id) + '/bookings');
+    const items = await adminRequest('/admin/accounts/' + encodeURIComponent(account.id) + '/bookings');
     if (version !== current) return;
     loading.remove();
     if (!items.length) panel.append(element('p', 'No bookings yet.'));
@@ -77,15 +106,15 @@ function filterAccounts() {
   const query = $('search').value.trim().toLowerCase();
   const matches = accounts.filter(a => (a.name + ' ' + a.email).toLowerCase().includes(query));
   $('accounts').replaceChildren();
-  for (const a of matches) {
+  for (const account of matches) {
     const row = element('button', '');
-    row.dataset.id = a.id;
-    row.append(element('strong', a.name), element('span', a.email),
-      element('small', a.confirmedCount + ' confirmed · ' + a.bookingCount + ' total'));
-    row.onclick = () => selectAccount(a);
+    row.dataset.id = account.id;
+    row.append(element('strong', account.name), element('span', account.email),
+      element('small', account.confirmedCount + ' confirmed · ' + account.bookingCount + ' total'));
+    row.onclick = () => selectAccount(account);
     $('accounts').append(row);
   }
-  if (matches.length) selectAccount(matches.find(a => a.id === selected) || matches[0]);
+  if (matches.length) selectAccount(matches.find(account => account.id === selected) || matches[0]);
   else {
     version++;
     $('history').textContent = 'No matching accounts.';
@@ -93,29 +122,65 @@ function filterAccounts() {
 }
 
 async function load() {
-  if (!isAuthenticated()) return clearPanel('Sign in with your admin account.');
+  if (!adminToken) return showLogin();
   const current = ++version;
+  $('login-panel').hidden = true;
+  $('dashboard').hidden = false;
   $('message').textContent = 'Loading accounts…';
-  $('signin').hidden = true;
   try {
-    const data = await apiRequest('/admin/accounts');
+    const data = await adminRequest('/admin/accounts');
     if (current !== version) return;
     accounts = data;
     $('stats').textContent = accounts.length + ' accounts · ' +
-      accounts.reduce((n, a) => n + a.confirmedCount, 0) + ' confirmed bookings';
-    $('dashboard').hidden = false;
+      accounts.reduce((count, account) => count + account.confirmedCount, 0) + ' confirmed bookings';
+    $('message').textContent = '';
     filterAccounts();
   } catch (error) {
     if (current === version) handleError(error);
   }
 }
 
-$('signin').onclick = () => openAuthDialog('login');
-$('refresh').onclick = load;
-$('search').oninput = filterAccounts;
-window.addEventListener('auth:authenticated', load);
-window.addEventListener('auth:expired', () => clearPanel('Please sign in again.'));
-window.addEventListener('pagehide', () => clearPanel(''));
+$('admin-login').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (signingIn) return;
+  signingIn = true;
+  const form = event.currentTarget;
+  const submit = form.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  $('login-status').textContent = 'Signing in…';
+  const formData = new FormData(form);
+  try {
+    const result = await apiRequest('/admin/login', {
+      method: 'POST',
+      body: {
+        email: String(formData.get('email') || '').trim(),
+        password: String(formData.get('password') || ''),
+      },
+      authenticated: false,
+    });
+    if (typeof result?.accessToken !== 'string' || !result.accessToken) {
+      throw new Error('The sign-in service returned an invalid response.');
+    }
+    saveToken(result.accessToken);
+    form.reset();
+    $('login-status').textContent = '';
+    await load();
+  } catch (error) {
+    $('login-status').textContent = error.status === 401
+      ? 'Incorrect email or password.'
+      : 'Could not sign in. Check the backend connection and try again.';
+  } finally {
+    signingIn = false;
+    submit.disabled = false;
+  }
+});
+
+$('signout').addEventListener('click', () => {
+  saveToken(null);
+  $('admin-login').reset();
+  showLogin('You have signed out.');
+});
+$('refresh').addEventListener('click', load);
+$('search').addEventListener('input', filterAccounts);
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
-mountAuth();
 load();

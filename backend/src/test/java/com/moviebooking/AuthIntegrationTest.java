@@ -25,6 +25,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @org.springframework.test.annotation.DirtiesContext
 @Testcontainers
 class AuthIntegrationTest {
+    static final String ADMIN_EMAIL = "operator@example.test";
+    static final String ADMIN_PASSWORD = "test-only-admin-password";
+
     @Container
     static PostgreSQLContainer<?> db = new PostgreSQLContainer<>("postgres:17");
 
@@ -36,6 +39,8 @@ class AuthIntegrationTest {
         byte[] key = new byte[32];
         new java.security.SecureRandom().nextBytes(key);
         registry.add("app.jwt-secret", () -> Base64.getEncoder().encodeToString(key));
+        registry.add("app.admin.email", () -> ADMIN_EMAIL);
+        registry.add("app.admin.password", () -> ADMIN_PASSWORD);
     }
 
     @Autowired MockMvc mvc;
@@ -51,7 +56,7 @@ class AuthIntegrationTest {
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @Test
-    void adminAccessRequiresCurrentDatabaseRole() throws Exception {
+    void adminAccessRequiresConfiguredCredentials() throws Exception {
         register();
         var login = submit("login", Map.of("email", EMAIL, "password", PASSWORD))
                 .andReturn().getResponse().getContentAsString();
@@ -63,15 +68,34 @@ class AuthIntegrationTest {
             mvc.perform(get(path).header("Authorization", token)).andExpect(status().isForbidden());
         }
         jdbc.update("UPDATE users SET role='ADMIN' WHERE email=?", EMAIL);
-        mvc.perform(get(accounts).header("Authorization", token)).andExpect(status().isOk())
+        mvc.perform(get(accounts).header("Authorization", token)).andExpect(status().isForbidden());
+
+        mvc.perform(post("/api/admin/login").contentType("application/json")
+                        .content(json.writeValueAsBytes(Map.of("email", ADMIN_EMAIL, "password", "wrong"))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+        mvc.perform(post("/api/admin/login").contentType("application/json")
+                        .content(json.writeValueAsBytes(Map.of("email", "wrong@example.test",
+                                "password", ADMIN_PASSWORD))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+        var adminLogin = mvc.perform(post("/api/admin/login").contentType("application/json")
+                        .content(json.writeValueAsBytes(Map.of("email", ADMIN_EMAIL.toUpperCase(Locale.ROOT),
+                                "password", ADMIN_PASSWORD))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(ADMIN_EMAIL))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andReturn().getResponse().getContentAsString();
+        String adminToken = json.readTree(adminLogin).get("accessToken").asText();
+        assertThat(decoder.decode(adminToken).getClaimAsString("role")).isEqualTo("ADMIN");
+        adminToken = "Bearer " + adminToken;
+        mvc.perform(get(accounts).header("Authorization", adminToken)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].email").value(EMAIL))
                 .andExpect(jsonPath("$[0].bookingCount").value(0))
                 .andExpect(jsonPath("$[0].passwordHash").doesNotExist());
-        mvc.perform(get(history).header("Authorization", token)).andExpect(status().isOk());
-        jdbc.update("UPDATE users SET role='STAFF_ADMIN' WHERE email=?", EMAIL);
-        mvc.perform(get(accounts).header("Authorization", token)).andExpect(status().isOk());
+        mvc.perform(get(history).header("Authorization", adminToken)).andExpect(status().isOk());
         jdbc.update("UPDATE users SET role='STAFF' WHERE email=?", EMAIL);
-        mvc.perform(get(history).header("Authorization", token)).andExpect(status().isForbidden());
+        mvc.perform(get(accounts).header("Authorization", token)).andExpect(status().isForbidden());
     }
 
     @BeforeEach
@@ -180,10 +204,11 @@ class AuthIntegrationTest {
         mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.paths.length()").value(18))
+                .andExpect(jsonPath("$.paths.length()").value(19))
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
                 .andExpect(jsonPath("$.paths['/api/auth/signup'].post.responses['201']").exists())
                 .andExpect(jsonPath("$.paths['/api/auth/login'].post.responses['401']").exists())
+                .andExpect(jsonPath("$.paths['/api/admin/login'].post.responses['200']").exists())
                 .andExpect(jsonPath("$.paths['/api/auth/me'].get.responses['200']").exists());
     }
 }

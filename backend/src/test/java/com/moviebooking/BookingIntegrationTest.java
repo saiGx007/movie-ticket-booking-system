@@ -43,6 +43,8 @@ class BookingIntegrationTest {
         byte[] key = new byte[32];
         new java.security.SecureRandom().nextBytes(key);
         registry.add("app.jwt-secret", () -> Base64.getEncoder().encodeToString(key));
+        registry.add("app.admin.email", () -> "operator@example.test");
+        registry.add("app.admin.password", () -> "test-only-admin-password");
     }
 
     @Autowired MockMvc mvc;

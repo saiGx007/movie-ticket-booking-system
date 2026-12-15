@@ -15,19 +15,21 @@ export class ApiError extends Error {
   }
 }
 
-function requestHeaders({ body, authenticated, accept }) {
+function requestHeaders({ body, authenticated, accept, accessToken }) {
   const headers = new Headers({ Accept: accept });
   if (body !== undefined) headers.set('Content-Type', 'application/json');
 
-  const token = authenticated ? getAccessToken() : null;
+  const token = authenticated ? (accessToken || getAccessToken()) : null;
   if (token) headers.set('Authorization', `Bearer ${token}`);
   return headers;
 }
 
-async function sendRequest(path, { method = 'GET', body, authenticated = true, accept = 'application/json' } = {}) {
+async function sendRequest(path, {
+  method = 'GET', body, authenticated = true, accept = 'application/json', accessToken,
+} = {}) {
   const response = await fetch(`${API_BASE_URL}/${path.replace(/^\/+/, '')}`, {
     method,
-    headers: requestHeaders({ body, authenticated, accept }),
+    headers: requestHeaders({ body, authenticated, accept, accessToken }),
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
@@ -47,7 +49,7 @@ async function sendRequest(path, { method = 'GET', body, authenticated = true, a
       ? payload.message
       : `The request failed with status ${response.status}.`;
 
-    if (response.status === 401 && authenticated) {
+    if (response.status === 401 && authenticated && !accessToken) {
       clearSession();
       window.dispatchEvent(new CustomEvent('auth:expired'));
     }

@@ -6,7 +6,7 @@ export default defineConfig({
     enforce: 'post',
     generateBundle(_, bundle) {
       // Preserve bookmarked HTML URLs on static hosts.
-      for (const page of ['movies', 'shows', 'checkout', 'bookings', 'admin', 'staff-validation']) {
+      for (const page of ['movies', 'shows', 'checkout', 'bookings', 'staff-validation']) {
         this.emitFile({ type: 'asset', fileName: page + '.html', source: bundle['index.html'].source });
       }
     },

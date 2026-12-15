@@ -16,5 +16,19 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    container_name: movie-booking-backend
+    env_file:
+      - .env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/movie_booking_db
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
 volumes:
   movie-data:

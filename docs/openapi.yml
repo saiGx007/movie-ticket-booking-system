@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Movie Ticket Booking System
+  title: SpotLight Movie Ticket Booking System
   version: 1.0.0
   description: Phase 1. Configure VITE_API_BASE_URL as http://localhost:8080/api and include /api only
     once. JSON uses camelCase and string IDs. Empty lists return []. Show dates use India local time (Asia/Kolkata).
@@ -682,10 +682,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/admin/login:
+    post:
+      tags: [Administration]
+      summary: Sign in as administrator
+      operationId: adminLogin
+      description: Verifies the configured administrator credentials. Customer accounts cannot sign in here.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Administrator session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLogin'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/INVALID_CREDENTIALS'
   /api/admin/accounts:
     get:
       tags: [Administration]
-      summary: List accounts and booking counts (ADMIN or STAFF_ADMIN)
+      summary: List accounts and booking counts (administrator only)
       operationId: adminAccounts
       responses:
         '200':
@@ -703,7 +727,7 @@ paths:
   /api/admin/accounts/{id}/bookings:
     get:
       tags: [Administration]
-      summary: View bookings for an account (ADMIN or STAFF_ADMIN)
+      summary: View bookings for an account (administrator only)
       operationId: adminAccountBookings
       parameters:
         - name: id
@@ -870,6 +894,17 @@ components:
           type: string
         user:
           $ref: '#/components/schemas/User'
+    AdminLogin:
+      type: object
+      required:
+        - accessToken
+        - email
+      properties:
+        accessToken:
+          type: string
+        email:
+          type: string
+          format: email
     City:
       type: object
       required:

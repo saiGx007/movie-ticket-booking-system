@@ -19,3 +19,6 @@ app:
   jwt-secret: ${JWT_SECRET}
   token-ttl: PT1H
   frontend-origin: http://localhost:5173
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}

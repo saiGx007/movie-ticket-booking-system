@@ -17,10 +17,19 @@ public class TokenService {
     }
 
     public String issue(String userId) {
+        return issue(userId, false);
+    }
+
+    public String issueAdmin(String email) {
+        return issue(email, true);
+    }
+
+    private String issue(String subject, boolean admin) {
         Instant now = Instant.now();
-        JwtClaimsSet claims = JwtClaimsSet.builder().subject(userId)
-                .issuedAt(now).expiresAt(now.plus(lifetime)).build();
+        JwtClaimsSet.Builder claims = JwtClaimsSet.builder().subject(subject)
+                .issuedAt(now).expiresAt(now.plus(lifetime));
+        if (admin) claims.claim("role", "ADMIN");
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
-        return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+        return encoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue();
     }
 }

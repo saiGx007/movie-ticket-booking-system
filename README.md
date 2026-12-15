@@ -1,4 +1,4 @@
-# CineBook · Movie Ticket Booking System
+# SpotLight · Movie Ticket Booking System
 
 Choose a movie and showtime, preview the view from a seat in a live Three.js cinema, and reserve seats with a five-minute hold. Spring Boot stores accounts, seat allocations and tickets in PostgreSQL. All payments and refunds are simulated.
 
@@ -6,7 +6,7 @@ Sharan developed the Java backend and Sai Ganesh developed the Vite frontend.
 
 ## Run locally on Windows
 
-Install JDK 17, Node.js with npm and Docker Desktop with Linux containers. Start Docker Desktop. In PowerShell, run the backend first. Keep the existing ignored backend/.env and its database credentials. The setup below generates secrets only on first use.
+Install JDK 17, Node.js with npm and Docker Desktop with Linux containers. Start Docker Desktop. In PowerShell, start the database and backend containers. Keep the existing ignored backend/.env and its database credentials. The setup below generates secrets only on first use. Configure the administrator email and password in that ignored file; they are not stored in the application source.
 
 ```powershell
 Set-Location C:\hcl\movie-ticket-booking-system\backend
@@ -20,13 +20,13 @@ if (!(Test-Path .env)) {
         $rng.Dispose()
         [Convert]::ToBase64String($bytes)
     }
-    @("POSTGRES_USER=movie_app", "POSTGRES_PASSWORD=$(New-MovieSecret)", "JWT_SECRET=$(New-MovieSecret)") | Set-Content .env -Encoding ascii
+    @("POSTGRES_USER=movie_app", "POSTGRES_PASSWORD=$(New-MovieSecret)", "JWT_SECRET=$(New-MovieSecret)", "ADMIN_EMAIL=", "ADMIN_PASSWORD=") | Set-Content .env -Encoding ascii
 }
-docker compose up -d --wait
-.\mvnw.cmd spring-boot:run
+# Set ADMIN_EMAIL and ADMIN_PASSWORD in this ignored file before starting.
+docker compose up -d --build --wait
 ```
 
-In a second PowerShell window at the repository root run
+The API is available at http://localhost:8080. In a second PowerShell window at the repository root run
 
 ```powershell
 Set-Location C:\hcl\movie-ticket-booking-system
@@ -48,7 +48,7 @@ Open [Movies](http://localhost:5173/movies), [My bookings](http://localhost:5173
 
 ## Frontend routes
 
-React Router in `src/router.jsx` maps `/movies`, `/shows`, `/seats`, `/checkout`, `/bookings`, `/admin` and `/staff-validation` to templates in `src/pages`. The root URL still opens seat selection. Existing HTML bookmarks remain valid. Navigation reloads the document to reset page scripts and the Three.js loop.
+React Router in `src/router.jsx` maps `/movies`, `/shows`, `/seats`, `/checkout`, `/bookings`, `/admin` and `/staff-validation` to templates in `src/pages`. The root URL still opens seat selection. Existing HTML bookmarks remain valid; administrator access is only at `/admin`. Navigation reloads the document to reset page scripts and the Three.js loop.
 
 Deploy at the site root and configure the web server to serve `index.html` for frontend routes. Vite dev and preview handle this automatically.
 
@@ -89,7 +89,7 @@ erDiagram
 
 ## Administration
 
-Run `node backend/grant-admin.mjs` from the repository root once with Docker running. Enter your own registered email. Only grant access to trusted operators. Open [Admin panel](http://localhost:5173/admin) in the signed-in tab. The server checks for ADMIN or STAFF_ADMIN on each request. Promoting a STAFF account preserves its ticket validation access.
+Open [SpotLight administration](http://localhost:5173/admin) and sign in with the administrator credentials configured privately in `backend/.env`. No customer account or sign-up flow grants admin access. The backend verifies the credentials and protects admin API requests with a separate administrator token.
 
 ## REST API
 
